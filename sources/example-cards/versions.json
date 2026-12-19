@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "example-cards",
+  "versions": [
+    {
+      "version": "0.1.0",
+      "configSchemaVersion": 1,
+      "directory": "0.1.0/",
+      "sha256": {
+        "card-editor.json": "8ca810b8f44794bec997dcc179ad2329fc76c7af0bb4f14dcf437da27331fd95",
+        "deck-rules.json": "0556a582a79aebef9eb3147b9d58809bd5e98da618f8d3ff04b794f2ea135118",
+        "metadata.json": "91818f1e0a6328fb4451f070a3184127b5ec3e78fb804d2200904b12559ee9c0",
+        "scraping.json": "a2d838e5e22250f019c1171619ccd0a1d575ef26825241c1862b47577181c7e8",
+        "search-form.json": "526579524e1344f482d506b0b2c4ac3a45a658f849669deedaba36403373d3bf"
+      },
+      "releaseNotes": "外部設定配布検証用の初版"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "defaultValues": {
+    "keyword": ""
+  },
+  "fields": {
+    "keyword": {
+      "type": "textInput",
+      "name": "keyword",
+      "placeholder": "カード名",
+      "className": "search-input"
+    }
+  },
+  "layout": [
+    {
+      "tagName": "div",
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "keyword"
+        },
+        {
+          "tagName": "button",
+          "props": {
+            "type": "submit"
+          },
+          "text": "検索"
+        }
+      ]
+    }
+  ]
+}
