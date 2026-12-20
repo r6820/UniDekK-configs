@@ -1,11 +1,11 @@
-# unidekk-configs
+# UniDekK-configs
 
-unidekk の取得元設定の外部配布を検証するためのリポジトリです。
+UniDekK の取得元設定の外部配布を検証するためのリポジトリです。
 
 ## カタログ
 
 ```text
-https://raw.githubusercontent.com/r6820/unidekk-configs/main/catalog.json
+https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
 ```
 
 - `catalog.json` は取得元設定の一覧です。
@@ -15,4 +15,4 @@ https://raw.githubusercontent.com/r6820/unidekk-configs/main/catalog.json
 
 現在は **架空のサンプル設定のみ** を収録しています。`examples/` の応答もオリジナルの検証用データです。静的な検索応答なので、検索条件による絞り込みは行いません。実際のカードゲームの設定・画像・テキストは収録していません。
 
-設定や配布形式は開発中です。アプリ本体の外部設定読み込みは今後実装します。
+設定や配布形式は開発中です。アプリ本体で取得元カタログを登録し、設定を取り込めます。

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "unidekk-configs",
-  "name": "Unidekk 設定カタログ",
+  "name": "UniDekK 設定カタログ",
   "description": "取得元設定の外部配布検証用",
   "sources": [
     {
