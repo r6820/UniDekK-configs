@@ -8,6 +8,8 @@ UniDekK の取得元設定の外部配布を検証するためのリポジトリ
 https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
 ```
 
+以前の小文字表記のURLも利用できます。登録済みのカタログ設定はそのまま使えます。
+
 - `catalog.json` は取得元設定の一覧です。
 - `sources/<id>/versions.json` は取得元ごとの版一覧です。
 - `sources/<id>/<version>/` に5つの設定 JSON を配置します。
