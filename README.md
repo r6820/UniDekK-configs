@@ -15,8 +15,8 @@
 https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 ```
 
-- `sources/<id>/versions.json` は取得元ごとの版一覧です。
-- `sources/<id>/<version>/` に5つの設定 JSON を配置します。
+- `sources/<取得元のフォルダ>/versions.json` は取得元ごとの版一覧です。
+- `sources/<取得元のフォルダ>/<version>/` に5つの設定 JSON を配置します。
 - 公開済みの版は内容を変更せず、新しい版を追加します。問題のある版は `versions.json` の `withdrawn` に理由を書いて取り下げます。
 - 動作を試すためのサンプルだけは、最新の版だけを残します。番号は使い回しません。
 
@@ -27,5 +27,16 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 ## 使い方
 
 アプリの **設定 → 取得元設定の管理…** で、「サンプルの URL を入力」→「登録」→「サンプルカードゲーム」→ 版の「この版を選ぶ…」の順に進みます。通信先を確かめ、「現在のワークスペースで使用する」にチェックを入れたまま「検証済みの設定を適用」を押すと、検索できるようになります。
+
+## 設定の ID
+
+アプリは、`metadata.json` の `id` だけで取得元設定を見分けます。保存済みのデッキのカードも、この ID を使って設定とつながります。
+
+- 新しい設定を作るときは、最初に UUID を 1 つ生成し、小文字で `id` に書きます（例: PowerShell の `[guid]::NewGuid().ToString()`）。
+- 版を上げても `id` は変えません。変えると、保存済みのデッキとつながらなくなります。
+- ほかの設定やこのサンプルを写して作るときは、必ず新しい UUID に替えます。同じ `id` の設定は、同じ取得元とみなされます。
+- 画面に出す名前は `name` に書きます。フォルダの名前は `id` と違っていても構いません。
+
+サンプルの `example-cards` は見本専用の ID です。
 
 設定の作り方の説明は準備中です。
