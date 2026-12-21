@@ -1,7 +1,7 @@
 {
   "sourceType": "json",
   "siteName": "Example Cards",
-  "baseUrl": "https://raw.githubusercontent.com/r6820/unidekk-configs/main/examples/example-cards/",
+  "baseUrl": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-cards/",
   "identity": [
     "cardId"
   ],

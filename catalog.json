@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "id": "unidekk-configs",
   "name": "UniDekK 設定カタログ",
-  "description": "取得元設定の外部配布検証用",
+  "description": "架空のデータを使ったサンプル",
   "sources": [
     {
       "id": "example-cards",
       "name": "サンプルカードゲーム",
-      "description": "配布検証用の架空データ",
+      "description": "動作を試すための架空のデータ",
       "versionsUrl": "sources/example-cards/versions.json"
     }
   ]
