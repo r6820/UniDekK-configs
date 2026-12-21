@@ -18,8 +18,7 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 - `sources/<id>/versions.json` は取得元ごとの版一覧です。
 - `sources/<id>/<version>/` に5つの設定 JSON を配置します。
 - 公開済みの版は内容を変更せず、新しい版を追加します。問題のある版は `versions.json` の `withdrawn` に理由を書いて取り下げます。
-
-形式の番号を入れる前の 0.1.0 は、アプリの初回リリース前に取り除きました。
+- 動作を試すためのサンプルだけは、最新の版だけを残します。番号は使い回しません。
 
 ## 収録内容
 

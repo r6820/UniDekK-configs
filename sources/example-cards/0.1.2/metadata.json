@@ -1,7 +1,0 @@
-{
-  "id": "example-cards",
-  "name": "サンプルカードゲーム",
-  "description": "動作を試すための架空のデータ",
-  "configSchemaVersion": 1,
-  "version": "0.1.2"
-}
