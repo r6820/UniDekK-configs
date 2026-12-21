@@ -39,4 +39,4 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 
 サンプルの `example-cards` は見本専用の ID です。
 
-設定の作り方の説明は準備中です。
+設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。
