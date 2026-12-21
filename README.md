@@ -1,6 +1,6 @@
 # UniDekK-configs
 
-カード検索・デッキ構築アプリ UniDekK の取得元設定を配布するリポジトリです。
+カード検索・デッキ構築アプリ [UniDekK](https://github.com/r6820/UniDekK-app) の取得元設定を配布するリポジトリです。
 
 ## カタログ
 
