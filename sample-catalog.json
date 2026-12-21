@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "unidekk-samples",
+  "name": "UniDekK サンプル",
+  "description": "架空のデータを使ったサンプル",
+  "sources": [
+    {
+      "id": "example-cards",
+      "name": "サンプルカードゲーム",
+      "description": "動作を試すための架空のデータ",
+      "versionsUrl": "sources/example-cards/versions.json"
+    }
+  ]
+}

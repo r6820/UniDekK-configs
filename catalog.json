@@ -2,13 +2,6 @@
   "schemaVersion": 1,
   "id": "unidekk-configs",
   "name": "UniDekK 設定カタログ",
-  "description": "架空のデータを使ったサンプル",
-  "sources": [
-    {
-      "id": "example-cards",
-      "name": "サンプルカードゲーム",
-      "description": "動作を試すための架空のデータ",
-      "versionsUrl": "sources/example-cards/versions.json"
-    }
-  ]
+  "description": "取得元設定の一覧（準備中）",
+  "sources": []
 }

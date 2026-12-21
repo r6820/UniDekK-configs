@@ -1,0 +1,73 @@
+{
+  "sourceType": "json",
+  "siteName": "Example Cards",
+  "baseUrl": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-cards/",
+  "identity": [
+    "cardId"
+  ],
+  "api": {
+    "searchPath": "search.json",
+    "response": {
+      "listPath": "items",
+      "totalPath": "total",
+      "hasMorePath": "more",
+      "warningsPath": "warnings",
+      "error": {
+        "path": "failed",
+        "equals": true,
+        "messagePath": "message"
+      }
+    },
+    "httpErrors": {
+      "emptyStatuses": [],
+      "invalidQuery": {
+        "statuses": [
+          400
+        ],
+        "messagePath": "message",
+        "warningsPath": "warnings"
+      }
+    },
+    "pagination": {
+      "param": "page",
+      "firstPage": 1
+    },
+    "query": {
+      "param": "q",
+      "skipEmpty": false,
+      "syntax": {
+        "conditionJoin": " ",
+        "and": " AND ",
+        "or": " OR ",
+        "groupStart": "(",
+        "groupEnd": ")",
+        "quote": "\"",
+        "escapedQuote": "\\\"",
+        "defaultComparator": ":"
+      }
+    },
+    "queryFields": {
+      "keyword": {
+        "operator": "name"
+      }
+    },
+    "pageSize": 20,
+    "minRequestIntervalMs": 1000,
+    "cardIdPath": "id",
+    "detail": {
+      "idPath": "id",
+      "namePath": "name",
+      "facesPath": "faces"
+    },
+    "cardFields": {
+      "name": "name",
+      "thumbnailUrl": "thumbnailUrl",
+      "detailUrl": "detailUrl"
+    },
+    "detailFields": {
+      "name": "name",
+      "text": "text",
+      "imageUrl": "imageUrl"
+    }
+  }
+}

@@ -3,6 +3,19 @@
   "sourceId": "example-cards",
   "versions": [
     {
+      "version": "0.1.2",
+      "configSchemaVersion": 1,
+      "directory": "0.1.2/",
+      "sha256": {
+        "card-editor.json": "8ca810b8f44794bec997dcc179ad2329fc76c7af0bb4f14dcf437da27331fd95",
+        "deck-rules.json": "0556a582a79aebef9eb3147b9d58809bd5e98da618f8d3ff04b794f2ea135118",
+        "metadata.json": "fde24018b1efc24a19bccf657b3dc8ae0c492c43dc830e1f9bd8031d52336318",
+        "scraping.json": "04617dcaa784288eecb2b845f0281c1eddc03009f67c9a08d686b6d08381b14d",
+        "search-form.json": "bfc12e65d6c3b9a6193345edf8e9eaaab056e58e11b40dfcd521bcd8b0162bd0"
+      },
+      "releaseNotes": "検索ボタンの見た目を直しました"
+    },
+    {
       "version": "0.1.1",
       "configSchemaVersion": 1,
       "directory": "0.1.1/",

@@ -4,13 +4,17 @@
 
 ## カタログ
 
+| ファイル | 内容 |
+| --- | --- |
+| `sample-catalog.json` | 動作を試すためのサンプル |
+| `catalog.json` | 取得元設定の一覧（準備中。まだ何も載せていません） |
+
+サンプルの URL:
+
 ```text
-https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
+https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 ```
 
-以前の小文字表記のURLも利用できます。登録済みのカタログ設定はそのまま使えます。
-
-- `catalog.json` は取得元設定の一覧です。
 - `sources/<id>/versions.json` は取得元ごとの版一覧です。
 - `sources/<id>/<version>/` に5つの設定 JSON を配置します。
 - 公開済みの版は内容を変更せず、新しい版を追加します。問題のある版は `versions.json` の `withdrawn` に理由を書いて取り下げます。
@@ -23,6 +27,6 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
 
 ## 使い方
 
-アプリの **設定 → 取得元設定の管理…** でカタログの URL を登録し、取り込む版を選びます。
+アプリの **設定 → 取得元設定の管理…** で「サンプルの URL を入力」を押し、カタログを登録してから、取り込む版を選びます。
 
 設定の作り方の説明は準備中です。
