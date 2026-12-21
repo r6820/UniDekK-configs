@@ -40,3 +40,9 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 サンプルの `example-cards` は見本専用の ID です。
 
 設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。
+
+## ライセンス
+
+このリポジトリの設定ファイル・サンプル・説明は [MIT ライセンス](LICENSE) です。改変して自分の設定として公開することもできます。そのときは、元の著作権表示とライセンスの文を残してください。
+
+設定を使って外部の取得元から取得するカード情報・画像・名称などの権利は、それぞれの権利者にあります。このライセンスは、それらの利用を許可するものではありません。
