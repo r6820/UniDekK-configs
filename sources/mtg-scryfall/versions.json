@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.1",
+      "configSchemaVersion": 2,
+      "directory": "0.1.1/",
+      "sha256": {
+        "card-editor.json": "4c8b1fca78b55935b4ce257854c080b4f3765a94b8b6c5e55c7d9bdd095c43ab",
+        "deck-rules.json": "d6a7357ab8730ecfeb1d222a057f25a3d9dc91632e96f5d6c7818569e47a31a2",
+        "metadata.json": "e417f10a6548edead9d48bcd1b0ebf3e1f3460a969c9425dbf5d1a6a61284db5",
+        "scraping.json": "f06e1a376859d38ec84b17ae60139073a36be38dc0f1808283e421f050192a2a",
+        "search-form.json": "7ca2a81c616e6770d3cd2990147557d54b959978dad2051f42c3654741970108"
+      },
+      "releaseNotes": "検索の応答を使い回す時間を 5 分から 24 時間に延ばした（Scryfall の勧めに合わせた）"
+    },
+    {
       "version": "0.1.0",
       "configSchemaVersion": 2,
       "directory": "0.1.0/",

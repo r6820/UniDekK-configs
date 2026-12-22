@@ -1,0 +1,8 @@
+{
+  "id": "6e04923d-b87e-4246-aa14-ba317c6aa222",
+  "name": "マジック：ザ・ギャザリング",
+  "description": "Scryfall API",
+  "notice": "カードのデータと画像は Scryfall（https://scryfall.com）から取得しています。Scryfall の公認を受けたものではありません。\n\nUniDekK is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.",
+  "version": "0.1.1",
+  "configSchemaVersion": 2
+}
