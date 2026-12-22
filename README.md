@@ -32,6 +32,7 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 | --- | --- | --- | --- |
 | マジック：ザ・ギャザリング | [Scryfall](https://scryfall.com) の API | `catalog.json` | 0.3.0 以降 |
 | サンプルカードゲーム（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.1.0 以降 |
+| HTML 方式の見本（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.3.0 以降 |
 
 このリポジトリには設定ファイルだけがあり、カードの画像やテキストは入っていません。カードの情報は、アプリが取得元から取得します。
 
@@ -59,9 +60,9 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 - ほかの設定やこのサンプルを写して作るときは、必ず新しい UUID に替えます。同じ `id` の設定は、同じ取得元とみなされます。
 - 画面に出す名前は `name` に書きます。フォルダの名前は `id` と違っていても構いません。
 
-サンプルの `example-cards` は見本専用の ID です。
+サンプルの `example-cards` と `example-html` は見本専用の ID です。
 
-設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。
+設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。デッキの統計と構築の決まりは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v2/](schemas/v2/) にあります。
 
 ## ライセンス
 

@@ -1,0 +1,381 @@
+{
+  "title": "UniDekK search-form.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "defaultValues": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "検索欄の初めの値。キーは項目の name"
+    },
+    "fields": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "textInput",
+              "submitButton",
+              "checkbox",
+              "checkboxWithLabel",
+              "checkboxList",
+              "dropdown",
+              "toggleButton",
+              "rangeInput",
+              "searchableSelect"
+            ]
+          },
+          "dynamicLabel": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "placeholderFrom": {
+            "type": "string"
+          },
+          "placeholderTo": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "controller": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "description": "scraping.json の検索の入力と同じ名前"
+          },
+          "validation": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "minLength": {
+                "type": "number"
+              },
+              "maxLength": {
+                "type": "number"
+              },
+              "valueAsNumber": {
+                "type": "boolean"
+              },
+              "valueAsDate": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "validationPreset": {
+            "type": "string",
+            "enum": [
+              "requiredText",
+              "nonEmptyArray",
+              "email"
+            ]
+          },
+          "defaultValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "optionsSource": {
+            "type": "string",
+            "minLength": 1,
+            "description": "scraping.json の optionSources の名前"
+          },
+          "multiple": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "入力項目。キーは layout の fieldRef から指す名前"
+    },
+    "layout": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      },
+      "description": "並べ方"
+    }
+  },
+  "required": [
+    "defaultValues",
+    "fields",
+    "layout"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "tagName": {
+          "type": "string",
+          "enum": [
+            "form",
+            "div",
+            "span",
+            "h2",
+            "label",
+            "button",
+            "collapsible",
+            "section",
+            "field",
+            "input",
+            "select",
+            "option"
+          ]
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "className": {
+          "type": "string"
+        },
+        "field": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "textInput",
+                "submitButton",
+                "checkbox",
+                "checkboxWithLabel",
+                "checkboxList",
+                "dropdown",
+                "toggleButton",
+                "rangeInput",
+                "searchableSelect"
+              ]
+            },
+            "dynamicLabel": {
+              "type": "string"
+            },
+            "placeholder": {
+              "type": "string"
+            },
+            "placeholderFrom": {
+              "type": "string"
+            },
+            "placeholderTo": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "controller": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "validation": {
+              "type": "object",
+              "properties": {
+                "required": {
+                  "type": [
+                    "boolean",
+                    "string"
+                  ]
+                },
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "minLength": {
+                  "type": "number"
+                },
+                "maxLength": {
+                  "type": "number"
+                },
+                "valueAsNumber": {
+                  "type": "boolean"
+                },
+                "valueAsDate": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "validationPreset": {
+              "type": "string",
+              "enum": [
+                "requiredText",
+                "nonEmptyArray",
+                "email"
+              ]
+            },
+            "defaultValue": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "className": {
+              "type": "string"
+            },
+            "optionsSource": {
+              "type": "string",
+              "minLength": 1
+            },
+            "multiple": {
+              "type": "boolean"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": {}
+              }
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": {}
+        },
+        "fieldRef": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "includes": {
+              "type": "string"
+            },
+            "equals": {
+              "type": [
+                "string",
+                "boolean"
+              ]
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "required": [
+        "tagName"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

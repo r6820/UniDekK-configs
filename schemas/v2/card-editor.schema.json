@@ -1,0 +1,153 @@
+{
+  "title": "UniDekK card-editor.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "numberFields": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "const": "any"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "selectFields": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "label"
+          ],
+          "additionalProperties": {}
+        }
+      }
+    },
+    "readonlyFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "objectFields": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "labels": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "entries",
+          "labels"
+        ],
+        "additionalProperties": false
+      },
+      "description": "オブジェクトの値を持つ項目の、中の名前と表示"
+    },
+    "labels": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "詳細の項目名 → 画面に出す名前"
+    },
+    "placeholders": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "fieldOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "並べる順"
+    },
+    "excludedFields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "編集画面に出さない項目"
+    },
+    "multiline": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "description": "複数行で編集する項目 → 行数"
+    }
+  },
+  "required": [
+    "labels"
+  ],
+  "additionalProperties": false
+}

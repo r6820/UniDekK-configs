@@ -1,0 +1,110 @@
+{
+  "sourceType": "html",
+  "siteName": "HTML 方式の見本",
+  "baseUrl": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/",
+  "identity": ["cardId"],
+  "minRequestIntervalMs": 1000,
+  "nameLookup": {
+    "params": {
+      "keyword": "{name}"
+    },
+    "faceSeparator": " / "
+  },
+  "search": {
+    "url": "search.html",
+    "method": "GET",
+    "params": {
+      "keyword": {
+        "target": "q"
+      },
+      "cardType": {
+        "target": "type",
+        "type": "array"
+      },
+      "cost_lower": {
+        "target": "cost_min"
+      },
+      "cost_upper": {
+        "target": "cost_max"
+      },
+      "pagenum": {
+        "target": "page",
+        "defaultValue": "1"
+      }
+    },
+    "resultParser": {
+      "pageSelector": "#results",
+      "listSelector": "#results .card",
+      "fields": {
+        "detailUrl": {
+          "selector": "a",
+          "attr": "href",
+          "resolveUrl": true
+        },
+        "cardId": {
+          "source": "detailUrl",
+          "regex": "card-([0-9]+)\\.html"
+        },
+        "name": {
+          "selector": ".card-name",
+          "trim": true
+        },
+        "thumbnailUrl": {
+          "selector": "img",
+          "attr": "src",
+          "resolveUrl": true
+        }
+      }
+    },
+    "pagination": {
+      "totalCount": {
+        "selector": ".result-count",
+        "type": "number"
+      },
+      "currentPage": {
+        "selector": ".pages .current",
+        "type": "number"
+      },
+      "pageSize": 20
+    }
+  },
+  "detail": {
+    "idFromUrl": {
+      "regex": "card-([0-9]+)\\.html",
+      "group": 1
+    },
+    "parser": {
+      "containerSelector": ".card-face",
+      "postProcess": {
+        "nameSplitter": " / ",
+        "joinNamesWhen": {
+          "field": "cardType",
+          "includesAny": ["両面"]
+        }
+      },
+      "fields": {
+        "name": {
+          "selector": ".card-name",
+          "trim": true
+        },
+        "cardType": {
+          "selector": ".card-type",
+          "trim": true
+        },
+        "cost": {
+          "selector": ".card-cost",
+          "type": "number"
+        },
+        "text": {
+          "selector": ".card-text p",
+          "join": "\n"
+        },
+        "imageUrl": {
+          "selector": "img",
+          "attr": "src",
+          "resolveUrl": true
+        }
+      }
+    }
+  }
+}

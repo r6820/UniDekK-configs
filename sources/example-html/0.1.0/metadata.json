@@ -1,0 +1,7 @@
+{
+  "id": "example-html",
+  "name": "HTML 方式の見本（架空）",
+  "description": "HTML のページから読む設定の書き方の見本",
+  "configSchemaVersion": 2,
+  "version": "0.1.0"
+}

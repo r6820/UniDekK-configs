@@ -9,6 +9,12 @@
       "name": "サンプルカードゲーム",
       "description": "動作を試すための架空のデータ",
       "versionsUrl": "sources/example-cards/versions.json"
+    },
+    {
+      "id": "example-html",
+      "name": "HTML 方式の見本（架空）",
+      "description": "HTML のページから読む設定の書き方の見本",
+      "versionsUrl": "sources/example-html/versions.json"
     }
   ]
 }

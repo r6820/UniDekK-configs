@@ -1,0 +1,89 @@
+{
+  "defaultValues": {
+    "keyword": "",
+    "cardType": [],
+    "cost_lower": "",
+    "cost_upper": ""
+  },
+  "fields": {
+    "keyword": {
+      "type": "textInput",
+      "name": "keyword",
+      "placeholder": "カード名",
+      "className": "search-input"
+    },
+    "submitButton": {
+      "type": "submitButton",
+      "id": "submitButton",
+      "label": "検索",
+      "controller": false,
+      "className": "search-submit-button"
+    },
+    "cardType": {
+      "type": "checkboxList",
+      "name": "cardType",
+      "options": [
+        {
+          "value": "生き物",
+          "label": "生き物"
+        },
+        {
+          "value": "道具",
+          "label": "道具"
+        },
+        {
+          "value": "エクストラ",
+          "label": "エクストラ"
+        }
+      ]
+    },
+    "costRange": {
+      "type": "rangeInput",
+      "name": "costRange",
+      "placeholderFrom": "最小",
+      "placeholderTo": "最大"
+    }
+  },
+  "layout": [
+    {
+      "tagName": "div",
+      "className": "search-keyword-row",
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "keyword"
+        },
+        {
+          "tagName": "field",
+          "fieldRef": "submitButton"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "種類",
+      "props": {
+        "defaultOpen": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "cardType"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "コスト",
+      "props": {
+        "defaultOpen": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "costRange"
+        }
+      ]
+    }
+  ]
+}

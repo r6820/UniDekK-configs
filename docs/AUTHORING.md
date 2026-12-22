@@ -12,14 +12,52 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 | `scraping.json` | 取得元の URL と、検索・詳細の読み方 |
 | `search-form.json` | 検索欄に並べる入力項目 |
 | `card-editor.json` | カードを編集する画面の項目名 |
-| `deck-rules.json` | デッキの統計・構築の決まり（無くても動く） |
+| `deck-rules.json` | デッキの統計・構築の決まり（中身は空でもよい） |
+
+**5 つとも必要です。** 1 つでも無いと取り込めません。
 
 取得の方式は 2 つあります。
 
 - **Web ページ（HTML）から読む**: 検索結果とカードのページの HTML から、CSS セレクタで値を取り出します。
 - **JSON の API から読む**: API の応答の JSON から、パスで値を取り出します。
 
-取得元の利用規約を必ず読んでください。プログラムからの取得を禁じているサイトの設定は作らないでください。通信の間隔は、取得元が求める値より短くしないでください。
+取得元の利用規約・API の説明を読んでください。データや画像の扱いは、取得元と権利者の案内を確かめてください。通信の間隔は、取得元が求める値より短くしないでください。
+
+### 1.1 作れるかを確かめる
+
+作り始める前に、取得元が次に当てはまるかを確かめてください。アプリの設定だけでは、当てはまらない取得元には対応できません。
+
+共通:
+
+- `https://` で、ログインや API キーなしで読める。Cookie と認証のヘッダーは送れません。
+- 検索・詳細・選択肢の URL が、同じ origin（スキーム・ホスト・ポート）にある。画像は別の origin でもかまいません。
+- 検索がページ番号で送れる（1 ページ目、2 ページ目…）。次のページの印（カーソル）や、何件目からかで送る方式には対応していません。
+- 1 回の応答が 16 MB 以下で、15 秒以内に終わる。
+
+HTML 方式:
+
+- カードの一覧と詳細が、サーバーの返す HTML に入っている。**ブラウザの「ページのソースを表示」で、カードの名前を探してください。** 開発者ツールの要素の表示には JavaScript が後から作ったものも出るので、確かめられません。ソースに無ければ、ページが裏で読んでいる JSON の API を探し、JSON 方式で作れるかを考えます。
+- 検索結果の 1 枚ずつに、詳細への URL と画像の URL がある。
+- 文字コードが UTF-8 である。
+
+JSON 方式:
+
+- `GET` で検索できる。`POST` や GraphQL の API には対応していません。
+- 検索の条件を、1 つの引数の検索式か、項目ごとの引数で送れる。
+- カードが配列で返り、1 件ずつに ID・名前・画像の URL・**詳細の JSON の URL** がある。ID から詳細の URL を組み立てることはできません。
+- 詳細の URL が、カード 1 枚の JSON を返す。
+
+### 1.2 見本
+
+どれも [UniDekK-configs](https://github.com/r6820/UniDekK-configs) にあります。
+
+| 見本 | 設定 | 取得元の応答 |
+| --- | --- | --- |
+| HTML 方式（架空） | `sources/example-html/` | `examples/example-html/` の HTML |
+| JSON 方式の最小（架空） | `sources/example-cards/` | `examples/example-cards/` の JSON |
+| JSON 方式の実例 | `sources/mtg-scryfall/` | Scryfall の API |
+
+HTML 方式の見本は、種類とコストの検索欄、両面のカード、名前からの検索、構築の決まりまで入っています。設定と HTML を並べて読むと、どこを読んでいるかが分かります。架空の見本の応答は動かないファイルなので、条件を入れても絞り込まれません。
 
 ## 2. 作り始める
 
@@ -45,8 +83,43 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 
 注意:
 
-- 同じ `id` のまま `identity`（3.3 節）を変えた設定は、取り込めません。保存済みのデッキが別のカードを指すようになるためです。設定を削除してから取り込み直しても同じです。変えるときは、新しい `id` の別の設定として作ります。
+- 同じ `id` のまま `identity`（5.1 節）を変えた設定は、取り込めません。保存済みのデッキが別のカードを指すようになるためです。設定を削除してから取り込み直しても同じです。変えるときは、新しい `id` の別の設定として作ります。
 - 形の誤り（項目の不足や型の違い）があると、ファイルどうしの参照の検査まで進みません。直すと、次の問題が出ることがあります。
+
+### 3.1 エディタで確かめる（JSON Schema）
+
+[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `schemas/v2/` に、5 ファイルの JSON Schema があります。エディタに指定すると、項目の候補と説明が出て、書き間違いや不足をその場で見つけられます。
+
+VS Code では、設定のフォルダに `.vscode/settings.json` を作ります。
+
+```json
+{
+  "json.schemas": [
+    { "fileMatch": ["metadata.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/metadata.schema.json" },
+    { "fileMatch": ["scraping.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/scraping.schema.json" },
+    { "fileMatch": ["search-form.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/search-form.schema.json" },
+    { "fileMatch": ["card-editor.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/card-editor.schema.json" },
+    { "fileMatch": ["deck-rules.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/deck-rules.schema.json" }
+  ]
+}
+```
+
+- 設定のファイルの中に `$schema` は書けません（知らない項目としてエラーになります）。
+- JSON Schema で分かるのは、項目の名前と型だけです。項目どうし・ファイルどうしの参照や、9 章の制限は、アプリに取り込んで確かめてください。
+
+### 3.2 うまく動かないとき
+
+| 症状 | 確かめること |
+| --- | --- |
+| 「存在しません」と出て取り込めない | 参照の先の名前（8.4 節の表） |
+| 知らない項目があると出る | 項目の名前と、書く場所（入れ子の深さ）。`pagination` は `search` の中に書く |
+| 検索すると、取得元の応答が想定と違うと出る | HTML 方式は `pageSelector`、JSON 方式は `listPath` の先が配列か |
+| 件数は出るのに、カードが出ない | HTML 方式は `listSelector`、`detailUrl` と `thumbnailUrl` が取れているか |
+| 「情報を読み取れなかったため、結果から除きました」と出る | `identity` に並べた項目の値が空でないか |
+| 画像が出ない | 画像の URL が `http(s)://` の絶対 URL になっているか（6.3 節の `resolveUrl`） |
+| 2 ページ目へ進めない | `totalCount`（`totalPath`）と `pageSize` |
+| 詳細だけ読めない | `detailUrl` が `baseUrl` と同じ origin か、詳細の `name` が取れているか |
+| 直した設定で同じ結果が出る | 応答は使い回される（既定は 5 分）。アプリを起動し直すか、別の条件で検索する |
 
 ## 4. metadata.json
 
@@ -76,20 +149,28 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 | --- | --- |
 | `sourceType` | `"html"` か `"json"` |
 | `siteName` | 取得元の名前 |
-| `baseUrl` | 取得元の URL（`https://`）。検索・詳細・選択肢・画像の取得は、これと同じ origin（スキーム・ホスト・ポート）に限られる |
-| `identity` | 同じカードとみなす項目の並び（3.3 節）。省略すると `["cardId"]` |
+| `baseUrl` | 取得元の URL（`https://`）。検索・詳細・選択肢の取得は、これと同じ origin（スキーム・ホスト・ポート）に限られる。画像は別の origin でもよい。パスを含むときは最後に `/` を付ける |
+| `identity` | 同じカードとみなす項目の並び（5.1 節）。省略すると `["cardId"]` |
 | `optionSources` | 検索欄の選択肢を取得元から読む宣言（5.2 節）。省略可 |
+| `nameLookup` | カード名から探す宣言（5.3 節）。省略可 |
+| `variants` | 別の版を選ぶ一覧の宣言（5.4 節）。省略可 |
+
+画像の URL は `http://` か `https://` の絶対 URL で、公開 IP のサーバーにあるものです。画像の取得には、`headers` に書いたヘッダーは付きません。`Referer` が無いと画像を返さない取得元では、画像が出ません。
 
 ### 5.1 カードの同一性（identity）
 
 検索結果のカードを見分けるための項目を並べます。並べた項目の値から、カードの鍵が作られます。デッキの保存・比較・キャッシュはすべてこの鍵を使います。
 
-```json
+```jsonc
 "identity": ["cardId"]
-"identity": ["setCode", "collectorNumber", "lang"]
+"identity": ["setCode", "collectorNumber", "lang"]   // 組み合わせで決まるとき
 ```
 
 - 並べる項目は、検索結果の項目（HTML 方式は `search.resultParser.fields`、JSON 方式は `api.cardFields`）にあるものです。JSON 方式の `cardId` は `api.cardIdPath` から作られます。
+- 取得元が 1 枚ずつに付けている、変わらない ID があれば `["cardId"]` にします。
+- ID が無いときは、組み合わせると 1 枚に決まる項目を並べます（セットの記号と番号など）。
+- イラスト違い・言語違いを別のカードとして扱うなら、その違いで値が変わる項目を含めます。
+- 名前・テキスト・価格・画像の URL・並び順のように、後から変わりうる値は使わないでください。
 - 値が空のカードは、検索結果から除かれ、警告が出ます。
 - 公開した後は変えないでください。保存済みのデッキが別のカードを指すようになります。
 
@@ -111,11 +192,76 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 
 - `path` は `/` で始まる、取得元と同じ origin のパスです。
 - HTML の場合は `"type": "html"` とし、`selector`・`valueAttribute`・`labelAttribute`（省略すると要素の文字）を書きます。
+- `labelParts` は、`path`（値の場所）か `text`（固定の文字）のどちらかを並べてつなぎます。`uppercase` で大文字にします。
+- `excludeEmpty`: `true` なら、値が空の候補を除きます（「指定なし」の行など）。
+- `exclude`（JSON だけ）: `path` の値が `values` のどれかと同じ行を除きます（例: `[{ "path": "kind", "values": ["token"] }]`）。
 - 取得した一覧は 7 日間（`ttlMs` で変更可）保存されます。読めない行が 1 割を超えたとき、前回の半分より少なくなったときは、前の一覧を使い続けます。
+
+### 5.3 名前からの検索（nameLookup）
+
+カード名だけを渡して探す方法です。デッキのテキストの読み込みと、AI エージェントからの操作で使います。書かないと、テキストを読み込めません。
+
+```json
+"nameLookup": {
+  "params": { "keyword": "{name}" },
+  "faceSeparator": " / "
+}
+```
+
+- `params`: 検索欄の項目名 → 値。`{name}` がカード名に替わります。`{name}` を含む値が 1 つ以上必要です。値には、文字のほかに真偽値・数・文字の配列も書けます（例: 名前だけを探すチェックボックスを `true` にする）。
+- `params` のキーは、`scraping.json` の検索の入力（8.4 節）にあるものです。検索欄に出さない、名前検索専用の入力を作ることもできます。
+- `faceSeparator`: 名前が「表 / 裏」のようにつながるカードの区切り。最初の面の名前だけでも探せるようになります。
+- `matchBy`: 省略すると、検索結果の `name` で照らし合わせます。検索結果に名前が無い取得元では `"detail"` にします。上から 10 件までの詳細を読んで照らし合わせるので、通信が増えます。
+
+### 5.4 別の版（variants）
+
+同じカードの別の版（再録・言語違い・イラスト違い）を選ぶ一覧です。書かないと、「別の版を選ぶ…」は出ません。方式で書き方が違います。
+
+HTML 方式は、カード名で検索し、詳細の名前が同じものを並べます。
+
+```json
+"variants": {
+  "nameParam": "keyword",
+  "searchParams": {},
+  "matchDetailField": "name",
+  "prefetch": false,
+  "displayFields": [{ "field": "cardId", "label": "番号" }],
+  "filters": []
+}
+```
+
+- `nameParam`: 名前を入れる検索の引数（`search.params` のキー）。`searchParams` は、ほかに送る入力です。
+- `matchDetailField` は `"name"` だけです。
+- 候補の詳細を 1 枚ずつ読むので、通信が多くなります。`prefetch` を `false` にすると、利用者が一覧を開くまで探しません。
+
+JSON 方式は、版の一覧を返す URL を取得元の応答から読みます。
+
+```json
+"variants": {
+  "urlField": "printsUrl",
+  "requestParams": { "order": "released" },
+  "fields": { "setName": "set.name", "lang": "lang" },
+  "displayFields": [
+    { "field": "setName", "label": "セット" },
+    { "field": "lang", "label": "言語", "labels": { "ja": "日本語", "en": "英語" } }
+  ],
+  "filters": [{ "field": "lang", "label": "言語", "kind": "select", "labels": { "ja": "日本語", "en": "英語" } }]
+}
+```
+
+- `urlField`: 版の一覧の URL が入った項目（`api.cardFields` か `api.detailFields` のキー）。`baseUrl` と同じ origin の URL です。応答は、検索と同じ形（`api.response`）で読みます。
+- `requestParams`: その URL に足す引数。
+- `fields`: 版の 1 件から、`api.cardFields` のほかに読む項目。
+
+共通:
+
+- `displayFields`: 一覧に出す項目。`labels` で値を読みやすい名前に替えられます。
+- `filters`: 絞り込み。`select` は値を選び、`distinct` は同じ値の版を 1 つにまとめます（イラスト違いだけを出すなど）。
+- `marks`（省略可）: `field` の値が `value` と同じ版に、`label` の印を付けます。
 
 ## 6. scraping.json（HTML 方式）
 
-```json
+```jsonc
 {
   "sourceType": "html",
   "siteName": "自作のカードゲーム",
@@ -127,11 +273,13 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 }
 ```
 
+`search` には 6.1〜6.4 節の内容（`url`・`method`・`params`・`resultParser`・`pagination`）を、`detail` には 6.5 節の内容を書きます。どれも省略できません。
+
 `minRequestIntervalMs` は、取得元へ要求を送る最小の間隔（ミリ秒）です。
 
 ### 6.1 検索の要求（search）
 
-```json
+```jsonc
 "search": {
   "url": "/search",
   "method": "GET",
@@ -145,7 +293,7 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 
 | 項目 | 内容 |
 | --- | --- |
-| `url` | 検索のページ。`baseUrl` からの相対パスか、同じ origin の URL |
+| `url` | 検索のページ。`baseUrl` の後ろにつなぐパスか、同じ origin の URL |
 | `method` | `GET`（引数を URL に付ける）か `POST`（引数を本文で送る） |
 | `contentType` | `POST` の本文の種類（例: `application/x-www-form-urlencoded`） |
 | `headers` | 送るヘッダー（9 章の制限あり） |
@@ -179,8 +327,9 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 ```
 
 - `pageSelector`: 0 件のときも検索結果のページに必ずある要素。無いときは、メンテナンスの画面など別のページとみなしてエラーにします。
+- `pageSelector` は省略できますが、書くことを勧めます。省略すると、別のページが返っても 0 件として扱います。
 - `listSelector`: カード 1 枚ずつの要素。
-- `fields`: 1 枚の要素から取り出す項目。**`detailUrl` と `thumbnailUrl` が取れないカードは、結果に出ません。** `name` と `cardId` も書いてください。ほかの項目も自由に足せます。
+- `fields`: 1 枚の要素から取り出す項目。**`detailUrl` と `thumbnailUrl` が取れないカードは、結果に出ません。** `name` と `cardId` も書いてください。ほかの項目も自由に足せます。上から順に取り出すので、`source` で使う項目は先に書きます。
 
 ### 6.3 値の取り出し方
 
@@ -188,21 +337,23 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 
 | 項目 | 内容 |
 | --- | --- |
-| `selector` | 対象の要素（CSS セレクタ）。省略するとカードの要素そのもの。`..` は親 |
-| `attr` | 属性の値を取る（例: `href`、`src`）。省略すると要素の文字 |
+| `selector` | 対象の要素（CSS セレクタ）。省略するか `.` にするとカードの要素そのもの。`..` は親、`../..` はその親 |
+| `attr` | 属性の値を取る（例: `href`、`src`）。省略すると要素の文字。画像が後から読まれるページでは、`src` でなく `data-src` などに URL があることがある |
 | `join` | 一致した要素すべての文字を、この区切りでつなぐ |
 | `remove` | 文字を取る前に、中の要素を取り除く（CSS セレクタ） |
 | `trim` | 前後の空白を取る |
 | `regex` | 正規表現。括弧があれば 1 番目の括弧の中身、無ければ一致した全体 |
-| `resolveUrl` | 相対 URL を `baseUrl` から絶対 URL にする |
-| `type` | `"number"` にすると、数字以外を除いて整数にする |
-| `source` | 先に取り出した項目の値を使う（`regex` と組み合わせる）。検索結果だけで使える |
+| `resolveUrl` | 相対 URL を、`baseUrl` の後ろにつないで絶対 URL にする。`//` で始まる URL は直せない |
+| `type` | `"number"` にすると、数字と `-` 以外を除いて整数にする。小数点も除くので、`1.5` は `15` になる |
+| `source` | 先に取り出した項目の値を使う。`regex` を組み合わせるときは、取り出す部分を必ず括弧で囲む。検索結果だけで使える |
 | `strategies` | 書き方を複数並べ、最初に値が取れたものを使う |
-| `fallback` | `strategies` で何も取れなかったときの値 |
+| `fallback` | `strategies` で何も取れなかったときの値。`strategies` と一緒に書いたときだけ使われる |
 
 正規表現には 9 章の制限があります。
 
 ### 6.4 ページ送り（pagination）
+
+`search` の中に書きます。省略できません。
 
 ```json
 "pagination": {
@@ -212,7 +363,7 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 }
 ```
 
-ここの `selector` は、ページ全体から探します。全体の件数を `pageSize` で割って、ページ数を出します。
+ここの `selector` は、ページ全体から探します。全体の件数を `pageSize` で割って、ページ数を出します。件数の出ないページでは、2 ページ目以降へ進めません。
 
 ### 6.5 カードの詳細（detail）
 
@@ -235,14 +386,19 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 - `containerSelector`: カードの面 1 つずつの要素。両面のカードなら 2 つ一致させます。
 - `fields`: 面ごとに取り出す項目。**`name` は必須です。** 名前が取れないページは、詳細として受け付けません。`imageUrl` は画像、`text` などはカードの欄として画面に出ます。
 - `headers`: 詳細の要求に付けるヘッダー（省略可）。
-- `parser.postProcess`: 面ごとの名前を「A / B」の形で分けたりつないだりします（`nameSplitter`、`joinNamesWhen`）。
+- `parser.postProcess`: 両面のカードの名前を整えます（省略可）。書くと、内容が同じ面は 1 つにまとめられます。
+  - `nameSplitter`: 名前の区切り（例: `" / "`）。すべての面の名前が同じ「A / B」なら、面ごとに A と B に分けます。
+  - `joinNamesWhen`: `{ "field": "cardType", "includesAny": ["両面"] }` のように書くと、当てはまるカードは逆に、面ごとの名前を「A / B」につないでカード全体の名前にします。
 
 ## 7. scraping.json（JSON 方式）
 
-JSON 方式は `api` の中に書きます。値の場所は**パス**で書きます。
+JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目は、`searchPath` から `detailFields` まで**すべて必要です**。取得元の応答に無いものは、省略せずに、応答に無い名前（例: `"warnings"`）を書いておきます。
+
+値の場所は**パス**で書きます。
 
 - `.` で区切ってたどります（例: `prices.usd`）。配列は番号で指します（例: `images.0.url`）。
 - `|` で区切ると、最初に値があるものを使います（例: `image_uris.normal|card_faces.0.image_uris.normal`）。
+- 値をつないだり、URL を組み立てたりはできません。名前に `.` や `|` を含む項目も指せません。
 
 ### 7.1 検索の要求
 
@@ -265,8 +421,12 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 
 アプリは、検索欄の入力から検索式を 1 つ組み立て、`query.param` の引数で `searchPath` に送ります。上の例で「赤い竜」と入れると `q=name:赤い竜`、「赤い 竜」なら `q=name:"赤い 竜"` を送ります（実際は URL の形に変換されます）。
 
+`searchPath` は `baseUrl` から解決します。`baseUrl` が `https://cards.example/api/` のとき、`search` は `/api/search`、`/search` は `/search` になります。
+
 - `query.syntax`: 取得元の検索式の書き方。空白を含む値は `quote` で囲みます。
-- `query.skipEmpty`: `true` なら、条件が無いときは送らずに 0 件にします。
+- `query.syntax` の項目はすべて必要で、空の文字は書けません。使わないものは、上の例のままにします。
+- `query.skipEmpty`: `true` なら、検索式が空のときは送らずに 0 件にします。`requestFields` だけで検索する取得元では `false` にします。
+- `query.param` は、検索式が空でも送ります。
 - `pagination.firstPage`: 取得元の最初のページの番号（0 か 1 など）。アプリは 1 から数え、送るときに直します。
 - `pageSize`: 1 ページの件数。ページ数の計算に使います。
 
@@ -285,12 +445,26 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 | `raw` | 入力をそのまま検索式として使う（ほかの項目とは同時に使えない） |
 | `modeField` / `modes` | 別の項目の値に応じて、上の書き方を切り替える |
 
+`modeField` / `modes` の例です。`colorMode` の値が `all` のときだけ、つなぎ方を `and` に変えます。`colorMode` も検索欄の項目にします。
+
+```json
+"queryFields": {
+  "colors": {
+    "operator": "color",
+    "modeField": "colorMode",
+    "modes": { "any": {}, "all": { "join": "and" } }
+  }
+}
+```
+
+`modes` で変えられるのは `operator`・`comparator`・`join`・`combine`・`soloValues` です。
+
 検索式の外に付ける引数:
 
 | 項目 | 内容 |
 | --- | --- |
 | `requestParams` | 常に付ける引数（例: 並び順） |
-| `requestFields` | 検索欄の項目の値を、別の引数として付ける。`values` で値を置き換えられる |
+| `requestFields` | 検索欄の項目の値を、別の引数として付ける。`values` で値を置き換えられる（書いていない値は送らない）。検索式の無い API では、これだけで条件を送る |
 | `fixedQuery` | 常に検索式に足す条件 |
 | `headers` | 送るヘッダー（9 章の制限あり） |
 
@@ -344,6 +518,8 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 | `pathIntervalsMs` | パスごとの最小の間隔（例: `{ "/cards/search": 550 }`） |
 | `cacheTtlMs` | 同じ応答を使い回す時間（ミリ秒） |
 
+どれも省略できます。`minRequestIntervalMs` を省略すると 100、`cacheTtlMs` を省略すると 5 分です。
+
 取得元が 429（要求が多すぎる）を返すと、アプリはその取得元への通信をしばらく止めます。
 
 ## 8. 画面の設定
@@ -368,12 +544,14 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 }
 ```
 
-- 項目の `name` は、`scraping.json` の入力（HTML 方式は `search.params` のキー、JSON 方式は `api.queryFields`・`api.requestFields` のキー）と一致させます。**どちらかにしか無い名前は、検査でエラーになります。**
+- 項目の `name` は、`scraping.json` の入力（HTML 方式は `search.params` のキー、JSON 方式は `api.queryFields`・`api.requestFields` のキー）と一致させます。**どちらかにしか無い名前は、検査でエラーになります**（8.4 節）。
 - `type` に使える部品: `textInput`・`checkbox`・`checkboxWithLabel`・`checkboxList`・`dropdown`・`toggleButton`・`rangeInput`・`searchableSelect`・`submitButton`。
 - 選択肢は `options`（`[{ "value": "…", "label": "…" }]`）に書くか、`optionsSource` で 5.2 節の取得元の名前を指します。`searchableSelect` には `optionsSource` が必要です。
-- `rangeInput` の名前を `costRange` にすると、`cost_lower` と `cost_upper` の 2 つの入力になります。
+- `rangeInput` の名前を `costRange` にすると、`cost_lower` と `cost_upper` の 2 つの入力になります。`scraping.json` には、この 2 つの名前を書きます。`defaultValues` も同じです。
+- `defaultValues`: 検索欄の初めの値。複数選択は `[]`、チェックボックスは `false` にします。
 - `layout` の `tagName` には `div`・`span`・`label`・`h2`・`section`・`collapsible` などが使えます。`section` は `layout` の直下に置き、検索条件の区切りになります。
-- `visibleWhen`（`{ "field": "名前", "equals": 値 }` か `includes`）で、ほかの項目の値に応じて表示を切り替えられます。
+- `section` の `text` が見出しです。`props` に `defaultOpen`（初めから開く）・`collapseOnSearch`（検索したら閉じる）を書けます。
+- `visibleWhen`（`{ "field": "名前", "equals": 値 }` か `includes`）で、ほかの項目の値に応じて表示を切り替えられます。`includes` は、複数選択の値にそれが入っているときです。隠れている項目は、初めの値で送ります。
 - `on` で始まる属性、`href`・`src`・`style` などは書けません（9 章）。
 
 ### 8.2 card-editor.json
@@ -390,6 +568,9 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 | `numberFields` | 数の項目（`min`・`max`・`step`） |
 | `selectFields` | 選択肢から選ぶ項目 |
 | `placeholders` | 入力欄の案内 |
+| `objectFields` | オブジェクトの値を持つ項目。`entries`（中の名前 → 画面に出す名前）と `labels`（値 → 画面に出す名前） |
+
+`labels` のほかは省略できます。
 
 ### 8.3 deck-rules.json
 
@@ -399,24 +580,43 @@ JSON 方式は `api` の中に書きます。値の場所は**パス**で書き�
 { "attributes": {}, "stats": [] }
 ```
 
-- `attributes`: 詳細の項目から、デッキで数える属性を作ります（`text`・`number`・`list`）。
-- `stats`: 属性の統計のグラフ（`histogram` か `bars`）。
-- `formats`: 構築の決まり（枚数・同名カードの上限など）。各フォーマットの `id` はデッキとワークスペースが覚えているので、公開した後は変えないでください。消したり変えたりすると、そのフォーマットのデッキは検査できなくなり、利用者は選び直す必要があります。
-- `textIO`: デッキのテキストの読み書き。`proxyPdf`: 印刷用 PDF の大きさ。
+統計・枚数の決まり・テキストの読み書き・印刷用 PDF の書き方は、[deck-rules.json の書き方](DECK-RULES.md)にあります。
 
-これらの詳しい書き方は、今後この文書に足します。
+### 8.4 名前の対応の検査
+
+取り込むときに、ファイルどうしの名前がそろっているかを調べます。ここでいう**検索の入力**は、次の名前です。
+
+- HTML 方式: `search.params` のキーと、`condition.field`。`value` を書いたキーは、検索欄に無くてもかまいません。`pagenum` はアプリが入れるので、検索欄に書きません。
+- JSON 方式: `api.queryFields` のキー、その `modeField`、`api.requestFields` のキー。
+
+| 書いた場所 | 存在しなければならない場所 |
+| --- | --- |
+| 検索の入力 | `search-form.json` の項目の `name` か、`nameLookup.params` のキー |
+| `search-form.json` の項目の `name` | 検索の入力か、`visibleWhen.field`（`submitButton` は除く） |
+| `nameLookup.params` のキー | 検索の入力 |
+| `optionsSource` | `scraping.json` の `optionSources` のキー |
+| `fieldRef` | `search-form.json` の `fields` のキー |
+| `visibleWhen.field` | `search-form.json` の項目の `name` |
+| `identity` | 検索結果の項目 |
+| `variants` の `displayFields`・`filters`・`marks` | 検索結果の項目（JSON 方式は `variants.fields` も） |
+| `card-editor.json` の項目名 | 詳細の項目 |
+| `deck-rules.json` の `attributes` の `field` | 詳細の項目 |
+
+`rangeInput` の `costRange` は、`cost_lower` と `cost_upper` の 2 つの名前として調べます。
 
 ## 9. 安全のための制限
 
 設定は他人に配れるので、アプリは次のものを受け付けません。
 
-- `baseUrl` と違う origin への検索・詳細・選択肢の取得。
+- `baseUrl` と違う origin への検索・詳細・選択肢の取得。転送（リダイレクト）の先が違う origin のときも同じです。
 - 許可したもの以外のヘッダー。送れるのは `Accept`・`Accept-Language`・`Content-Type`・`User-Agent`・`Referer`・`Origin` です。
 - `User-Agent` は書いても使われません。UniDekK 0.3.0 から、アプリが `UniDekK/<版> (+https://github.com/r6820/UniDekK-app)` を名乗ります。
 - 256 文字を超える正規表現。後方参照・先読み・後読み、入れ子の繰り返しを含む正規表現。
 - 検索欄の `on…` で始まる属性や、`href`・`src`・`style`・`action` などの属性。
 - 合計 8 MB を超える設定。
-- `https://` でない取得元、公開 IP でない取得元（手元から取り込むときも確かめます）。
+- `https://` でない取得元、公開 IP でない取得元（手元から取り込むときも確かめます）。自分の PC で動かしたサーバー（`localhost`）は、取得元にできません。
+
+画像は `baseUrl` と違う origin からも取得できますが、公開 IP のサーバーに限ります。
 
 ## 10. 公開する
 
@@ -468,4 +668,4 @@ sources/
 - 問題のある版は、消さずに `"withdrawn": "理由"` を書いて取り下げます。新しく選べなくなり、使っている人には知らせが出ます。
 - 公開の前に、手元からの取り込みで検査に通ることを確かめてください。
 
-例として、[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `sample-catalog.json` と `sources/example-cards/` があります。
+例として、[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `sample-catalog.json` と `sources/` があります。
