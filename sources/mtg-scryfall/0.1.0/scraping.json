@@ -1,0 +1,767 @@
+{
+  "siteName": "Scryfall",
+  "baseUrl": "https://api.scryfall.com",
+  "sourceType": "json",
+  "identity": ["cardId"],
+  "api": {
+    "searchPath": "/cards/search",
+    "response": {
+      "listPath": "data",
+      "totalPath": "total_cards",
+      "hasMorePath": "has_more",
+      "warningsPath": "warnings",
+      "error": {
+        "path": "object",
+        "equals": "error",
+        "messagePath": "details"
+      }
+    },
+    "httpErrors": {
+      "emptyStatuses": [404],
+      "invalidQuery": {
+        "statuses": [400],
+        "messagePath": "details",
+        "warningsPath": "warnings"
+      }
+    },
+    "pagination": {
+      "param": "page",
+      "firstPage": 1
+    },
+    "query": {
+      "param": "q",
+      "skipEmpty": true,
+      "syntax": {
+        "conditionJoin": " ",
+        "and": " AND ",
+        "or": " OR ",
+        "groupStart": "(",
+        "groupEnd": ")",
+        "quote": "\"",
+        "escapedQuote": "\\\"",
+        "defaultComparator": ":"
+      }
+    },
+    "cardIdPath": "id",
+    "detail": {
+      "idPath": "id",
+      "namePath": "printed_name|name",
+      "facesPath": "card_faces"
+    },
+    "headers": {
+      "Accept": "application/json"
+    },
+    "requestParams": {
+      "include_multilingual": "true",
+      "unique": "prints",
+      "order": "released",
+      "dir": "desc"
+    },
+    "fixedQuery": [],
+    "pageSize": 175,
+    "minRequestIntervalMs": 120,
+    "pathIntervalsMs": {
+      "/cards/search": 550
+    },
+    "cacheTtlMs": 300000,
+    "queryFields": {
+      "lang": {
+        "operator": "lang"
+      },
+      "keyword": {
+        "operator": "name"
+      },
+      "oracle": {
+        "operator": "oracle"
+      },
+      "type": {
+        "operator": "type"
+      },
+      "color": {
+        "operator": "color",
+        "join": "or",
+        "modeField": "colorMode",
+        "modes": {
+          "all": {
+            "comparator": ">=",
+            "combine": true,
+            "soloValues": ["c"]
+          },
+          "exact": {
+            "comparator": "=",
+            "combine": true,
+            "soloValues": ["c"]
+          },
+          "within": {
+            "comparator": "<=",
+            "combine": true,
+            "soloValues": ["c"]
+          },
+          "idWithin": {
+            "operator": "id",
+            "comparator": "<=",
+            "combine": true,
+            "soloValues": ["c"]
+          },
+          "idIncludes": {
+            "operator": "id",
+            "comparator": ">=",
+            "combine": true,
+            "soloValues": ["c"]
+          },
+          "idExact": {
+            "operator": "id",
+            "comparator": "=",
+            "combine": true,
+            "soloValues": ["c"]
+          }
+        }
+      },
+      "rarity": {
+        "operator": "rarity",
+        "join": "or"
+      },
+      "set": {
+        "operator": "set"
+      },
+      "mv_lower": {
+        "operator": "mv",
+        "comparator": ">="
+      },
+      "mv_upper": {
+        "operator": "mv",
+        "comparator": "<="
+      },
+      "power_lower": {
+        "operator": "power",
+        "comparator": ">="
+      },
+      "power_upper": {
+        "operator": "power",
+        "comparator": "<="
+      },
+      "format": {
+        "operator": "legal"
+      },
+      "toughness_lower": {
+        "operator": "toughness",
+        "comparator": ">="
+      },
+      "toughness_upper": {
+        "operator": "toughness",
+        "comparator": "<="
+      },
+      "loyalty_lower": {
+        "operator": "loyalty",
+        "comparator": ">="
+      },
+      "loyalty_upper": {
+        "operator": "loyalty",
+        "comparator": "<="
+      },
+      "typeText": {
+        "operator": "type",
+        "split": "words",
+        "aliases": {
+          "アーティファクト": "artifact",
+          "アーリン": "arlinn",
+          "アウフ": "ouphe",
+          "アジャニ": "ajani",
+          "アショク": "ashiok",
+          "アスタルテス": "astartes",
+          "アズラ": "azra",
+          "アドバイザー": "advisor",
+          "アナグマ": "badger",
+          "アバター": "avatar",
+          "アミナトゥ": "aminatou",
+          "アライグマ": "raccoon",
+          "アルマジロ": "armadillo",
+          "アングラス": "angrath",
+          "アンテロープ": "antelope",
+          "イェティ": "yeti",
+          "イエティ": "yeti",
+          "イカ": "squid",
+          "イタチ": "weasel",
+          "イフリート": "efreet",
+          "イリュージョン": "illusion",
+          "インカーネーション": "incarnation",
+          "インスタント": "instant",
+          "インプ": "imp",
+          "ヴィーアシーノ": "lizard",
+          "ウィザード": "wizard",
+          "ヴィダルケン": "vedalken",
+          "ウィル": "will",
+          "ウーズ": "ooze",
+          "ヴェンセール": "venser",
+          "ウォンバット": "wombat",
+          "ウギン": "ugin",
+          "ヴラスカ": "vraska",
+          "ウルザの": "urza's",
+          "エイトグ": "atog",
+          "エイリアン": "alien",
+          "エリーウィック": "ellywick",
+          "エルズペス": "elspeth",
+          "エルダー": "elder",
+          "エルドラージ": "eldrazi",
+          "エルフ": "elf",
+          "エルミンスター": "elminster",
+          "エレメンタル": "elemental",
+          "エンチャント": "enchantment",
+          "オウムガイ": "nautilus",
+          "オーガ": "ogre",
+          "オーク": "orc",
+          "オーコ": "oko",
+          "オーラ": "aura",
+          "オーロクス": "aurochs",
+          "ガーゴイル": "gargoyle",
+          "カーン": "karn",
+          "カヴー": "kavu",
+          "カエル": "frog",
+          "カカシ": "scarecrow",
+          "カズミナ": "kasmina",
+          "カタツムリ": "snail",
+          "カニ": "crab",
+          "カバ": "hippo",
+          "ガフ": "guff",
+          "ガラク": "garruk",
+          "カルトーシュ": "cartouche",
+          "カワウソ": "otter",
+          "キオーラ": "kiora",
+          "ギス": "gith",
+          "キスキン": "kithkin",
+          "ギデオン": "gideon",
+          "キマイラ": "chimera",
+          "キャリアー": "carrier",
+          "ク=タン": "c'tan",
+          "クイントリウス": "quintorius",
+          "クズリ": "wolverine",
+          "クラーケン": "kraken",
+          "クラゲ": "jellyfish",
+          "クラス": "class",
+          "クリーチャー": "creature",
+          "グリスト": "grist",
+          "グリフィン": "griffin",
+          "グレムリン": "gremlin",
+          "クレリック": "cleric",
+          "クロコダイル": "crocodile",
+          "ケイヤ": "kaya",
+          "ケイリクス": "calix",
+          "ケンタウルス": "centaur",
+          "ケンタクルス": "centaur",
+          "コウモリ": "bat",
+          "コー": "kor",
+          "ゴーレム": "golem",
+          "コカトリス": "cockatrice",
+          "コス": "koth",
+          "ゴブリン": "goblin",
+          "コボルド": "kobold",
+          "コヨーテ": "coyote",
+          "ゴルゴン": "gorgon",
+          "サイ": "rhino",
+          "サイクロプス": "cyclops",
+          "サイバーマン": "cyberman",
+          "ザット": "szat",
+          "サテュロス": "satyr",
+          "サヒーリ": "saheeli",
+          "サムト": "samut",
+          "サメ": "shark",
+          "サラカー": "surrakar",
+          "サラマンダー": "salamander",
+          "ザリエル": "zariel",
+          "サルカン": "sarkhan",
+          "ジェイス": "jace",
+          "シェイド": "shade",
+          "ジェスカ": "jeska",
+          "シャーマン": "shaman",
+          "ジャッカル": "jackal",
+          "ジン": "djinn",
+          "シンス": "synth",
+          "スカウト": "scout",
+          "スカンク": "skunk",
+          "スケルトン": "skeleton",
+          "スパイク": "spike",
+          "スピリット": "spirit",
+          "スフィンクス": "sphinx",
+          "スペクター": "specter",
+          "ずべら": "zubera",
+          "スペルシェイパー": "spellshaper",
+          "スラル": "thrull",
+          "スリヴァー": "sliver",
+          "スリス": "slith",
+          "セイレーン": "siren",
+          "ゼナゴス": "xenagos",
+          "セファリッド": "octopus",
+          "センザンコウ": "pangolin",
+          "ソーサリー": "sorcery",
+          "ソリン": "sorin",
+          "ゾンビ": "zombie",
+          "ターシャ": "tasha",
+          "ダーレク": "dalek",
+          "タイヴァー": "tyvar",
+          "タイムロード": "time lord",
+          "ダウスィー": "dauthi",
+          "ダク": "dack",
+          "タコ": "octopus",
+          "ダッコン": "dakkon",
+          "ダニ": "mite",
+          "ダブリエル": "davriel",
+          "タミヨウ": "tamiyo",
+          "ダレッティ": "daretti",
+          "チャンドラ": "chandra",
+          "ツリーフォーク": "treefolk",
+          "ティーフリング": "tiefling",
+          "ディハーダ": "dihada",
+          "ティボルト": "tibalt",
+          "ティラニッド": "tyranid",
+          "デーモン": "demon",
+          "テゼレット": "tezzeret",
+          "デビル": "devil",
+          "テフェリー": "teferi",
+          "テヨ": "teyo",
+          "トカゲ": "lizard",
+          "ドクター": "doctor",
+          "ドビン": "dovin",
+          "ドムリ": "domri",
+          "ドライアド": "dryad",
+          "ドラゴン": "dragon",
+          "ドルイド": "druid",
+          "ドレイク": "drake",
+          "ドレッドノート": "dreadnought",
+          "トロール": "troll",
+          "ドローン": "drone",
+          "ドワーフ": "dwarf",
+          "ナーガ": "snake",
+          "ナーセット": "narset",
+          "ナイトメア": "nightmare",
+          "ナヒリ": "nahiri",
+          "ナマケモノ": "sloth",
+          "ナメクジ": "slug",
+          "ならず者": "rogue",
+          "ニクシリス": "nixilis",
+          "ニコ": "niko",
+          "ニッサ": "nissa",
+          "ニンフ": "nymph",
+          "ネクロン": "necron",
+          "ネズミ": "rat",
+          "ネフィリム": "nephilim",
+          "ノーマッド": "nomad",
+          "ノーム": "gnome",
+          "ノール": "gnoll",
+          "ノッグル": "noggle",
+          "バード": "bard",
+          "バーバリアン": "barbarian",
+          "ハーピー": "harpy",
+          "ハーフリング": "halfling",
+          "ハイエナ": "hyena",
+          "ハイドラ": "hydra",
+          "バジリスク": "basilisk",
+          "バスリ": "basri",
+          "ハツカネズミ": "mouse",
+          "ハッグ": "hag",
+          "バトル": "battle",
+          "バハムート": "bahamut",
+          "ハムスター": "hamster",
+          "ビースト": "beast",
+          "ビーバー": "beaver",
+          "ヒトデ": "starfish",
+          "ビビアン": "vivien",
+          "ヒポグリフ": "hippogriff",
+          "ビホルダー": "beholder",
+          "ヒル": "leech",
+          "ファートリ": "huatli",
+          "ファイレクシアン": "phyrexian",
+          "ファンガス": "fungus",
+          "フェアリー": "faerie",
+          "フェニックス": "phoenix",
+          "フクロネズミ": "possum",
+          "フラクタル": "fractal",
+          "ブラッシュワグ": "brushwagg",
+          "フレイアリーズ": "freyalise",
+          "プレインズウォーカー": "planeswalker",
+          "ペガサス": "pegasus",
+          "ヘリオン": "hellion",
+          "ボーラス": "bolas",
+          "ボブルヘッド": "bobblehead",
+          "ホマリッド": "homarid",
+          "ホムンクルス": "homunculus",
+          "ホラー": "horror",
+          "マーフォーク": "merfolk",
+          "マイア": "myr",
+          "マスティコア": "masticore",
+          "マングース": "mongoose",
+          "マンティコア": "manticore",
+          "ミニオン": "minion",
+          "ミノタウルス": "minotaur",
+          "ミュータント": "mutant",
+          "ミンスク": "minsc",
+          "ムーンフォーク": "moonfolk",
+          "メタスラン": "metathran",
+          "モグラ": "mole",
+          "モルデンカイネン": "mordenkainen",
+          "モンク": "monk",
+          "ヤギ": "goat",
+          "ヤマアラシ": "porcupine",
+          "ヤヤ": "jaya",
+          "ヤングー": "yanggu",
+          "ヤンリン": "yanling",
+          "ユニコーン": "unicorn",
+          "ラクダ": "camel",
+          "ラマスー": "lammasu",
+          "ラミア": "lamia",
+          "ラル": "ral",
+          "リス": "squirrel",
+          "リバイアサン": "leviathan",
+          "リリアナ": "liliana",
+          "ルアゴイフ": "lhurgoyf",
+          "ルーカ": "lukka",
+          "ルーン": "rune",
+          "レイス": "wraith",
+          "レインジャー": "ranger",
+          "レベル": "rebel",
+          "レン": "wrenn",
+          "ローアン": "rowan",
+          "ロボット": "robot",
+          "ロルス": "lolth",
+          "ワーム": "wurm",
+          "ワールド": "world",
+          "亜神": "demigod",
+          "悪魔": "devil",
+          "暗殺者": "assassin",
+          "医者": "doctor",
+          "運び手": "bringer",
+          "英雄譚": "saga",
+          "猿": "monkey",
+          "臆病者": "coward",
+          "科学者": "scientist",
+          "魁渡": "kaito",
+          "海亀": "turtle",
+          "海蛇": "serpent",
+          "海賊": "pirate",
+          "玩具": "toy",
+          "眼": "eye",
+          "基本": "basic",
+          "奇魔": "weird",
+          "機体": "vehicle",
+          "貴族": "noble",
+          "騎士": "knight",
+          "吸血鬼": "vampire",
+          "球層": "sphere",
+          "巨人": "giant",
+          "巨大戦車": "juggernaut",
+          "魚": "fish",
+          "恐竜": "dinosaur",
+          "狂戦士": "berserker",
+          "熊": "bear",
+          "鯨": "whale",
+          "犬": "dog",
+          "狐": "fox",
+          "光霊": "glimmer",
+          "工匠": "artificer",
+          "構築物": "construct",
+          "講義": "lesson",
+          "鉱山": "mine",
+          "黒貂": "sable",
+          "昆虫": "insect",
+          "砂漠": "desert",
+          "祭殿": "shrine",
+          "三葉虫": "trilobite",
+          "山": "mountain",
+          "市民": "citizen",
+          "事件": "case",
+          "侍": "samurai",
+          "執政官": "archon",
+          "射手": "archer",
+          "蛇": "snake",
+          "邪術師": "warlock",
+          "邪魔者": "pest",
+          "手掛かり": "clue",
+          "呪い": "curse",
+          "昇華者": "processor",
+          "沼": "swamp",
+          "象": "elephant",
+          "乗騎": "mount",
+          "城砦": "fortification",
+          "植物": "plant",
+          "食物": "food",
+          "森": "forest",
+          "神": "god",
+          "神座": "locus",
+          "神秘家": "mystic",
+          "人間": "human",
+          "棲み家": "lair",
+          "生存者": "survivor",
+          "戦士": "warrior",
+          "組立作業員": "assembly-worker",
+          "操縦士": "pilot",
+          "装備品": "equipment",
+          "多相の戦士": "shapeshifter",
+          "大鹿": "elk",
+          "探偵": "detective",
+          "蜘蛛": "spider",
+          "猪": "boar",
+          "鳥": "bird",
+          "天使": "angel",
+          "伝説": "legendary",
+          "伝説の": "legendary",
+          "兎": "rabbit",
+          "土地": "land",
+          "塔": "tower",
+          "島": "island",
+          "同族": "kindred",
+          "同盟者": "ally",
+          "洞窟": "cave",
+          "道化師": "clown",
+          "忍者": "ninja",
+          "猫": "cat",
+          "農民": "peasant",
+          "馬": "horse",
+          "背景": "background",
+          "匪獣": "varmint",
+          "秘儀": "arcane",
+          "飛行機械": "thopter",
+          "氷雪": "snow",
+          "部屋": "room",
+          "部族": "kindred",
+          "兵士": "soldier",
+          "平地": "plains",
+          "壁": "wall",
+          "包囲戦": "siege",
+          "宝物": "treasure",
+          "法務官": "praetor",
+          "魔力炉": "power-plant",
+          "門": "gate",
+          "雄牛": "ox",
+          "傭兵": "mercenary",
+          "羊": "sheep",
+          "卵": "egg",
+          "猟犬": "dog",
+          "類人猿": "ape",
+          "霊基体": "aetherborn",
+          "狼": "wolf",
+          "狼男": "werewolf",
+          "罠": "trap",
+          "蟲": "worm",
+          "蠍": "scorpion",
+          "麒麟": "kirin"
+        }
+      },
+      "legendary": {
+        "operator": "type",
+        "value": "legendary"
+      },
+      "artist": {
+        "operator": "artist"
+      },
+      "flavor": {
+        "operator": "flavor"
+      },
+      "query": {
+        "raw": true
+      },
+      "exactName": {
+        "operator": "!",
+        "comparator": "",
+        "quote": true
+      }
+    },
+    "cardFields": {
+      "name": "printed_name|name",
+      "thumbnailUrl": "image_uris.normal|card_faces.0.image_uris.normal",
+      "detailUrl": "uri",
+      "setCode": "set",
+      "collectorNumber": "collector_number",
+      "lang": "lang",
+      "printsSearchUrl": "prints_search_uri",
+      "oracleId": "oracle_id"
+    },
+    "detailFields": {
+      "name": "printed_name|name",
+      "imageUrl": "image_uris.normal|image_uris.large",
+      "manaCost": "mana_cost",
+      "manaValue": "cmc",
+      "typeLine": "printed_type_line|type_line",
+      "oracleText": "oracle_text",
+      "printedText": "printed_text",
+      "power": "power",
+      "toughness": "toughness",
+      "rarity": "rarity",
+      "setName": "set_name",
+      "collectorNumber": "collector_number",
+      "artist": "artist",
+      "flavor": "flavor_text",
+      "colors": "colors",
+      "oracleTypeLine": "type_line",
+      "oracleName": "$card.name",
+      "printsSearchUrl": "$card.prints_search_uri",
+      "oracleId": "$card.oracle_id",
+      "loyalty": "loyalty",
+      "defense": "defense",
+      "keywords": "$card.keywords",
+      "colorIdentity": "$card.color_identity",
+      "legalities": "$card.legalities",
+      "legalityStandard": "$card.legalities.standard",
+      "legalityPioneer": "$card.legalities.pioneer",
+      "legalityModern": "$card.legalities.modern",
+      "legalityLegacy": "$card.legalities.legacy",
+      "legalityVintage": "$card.legalities.vintage",
+      "legalityPauper": "$card.legalities.pauper",
+      "legalityCommander": "$card.legalities.commander"
+    },
+    "requestFields": {
+      "showPrints": {
+        "param": "unique",
+        "values": {
+          "true": "prints",
+          "false": "cards"
+        }
+      },
+      "order": {
+        "param": "order",
+        "values": {
+          "released": "released",
+          "name": "name",
+          "cmc": "cmc",
+          "power": "power",
+          "toughness": "toughness",
+          "rarity": "rarity",
+          "color": "color",
+          "usd": "usd",
+          "edhrec": "edhrec"
+        }
+      },
+      "direction": {
+        "param": "dir",
+        "values": {
+          "desc": "desc",
+          "asc": "asc"
+        }
+      }
+    }
+  },
+  "variants": {
+    "urlField": "printsSearchUrl",
+    "requestParams": {
+      "include_multilingual": "true",
+      "unique": "prints",
+      "order": "released",
+      "dir": "desc"
+    },
+    "fields": {
+      "lang": "lang",
+      "setName": "set_name",
+      "setCode": "set",
+      "collectorNumber": "collector_number",
+      "illustrationId": "illustration_id|card_faces.0.illustration_id",
+      "imageStatus": "image_status"
+    },
+    "displayFields": [
+      {
+        "field": "setName",
+        "label": "セット"
+      },
+      {
+        "field": "collectorNumber",
+        "label": "番号"
+      },
+      {
+        "field": "lang",
+        "label": "言語",
+        "labels": {
+          "en": "英語",
+          "ja": "日本語",
+          "de": "ドイツ語",
+          "fr": "フランス語",
+          "it": "イタリア語",
+          "es": "スペイン語",
+          "pt": "ポルトガル語",
+          "ru": "ロシア語",
+          "ko": "韓国語",
+          "zhs": "簡体字中国語",
+          "zht": "繁体字中国語",
+          "he": "ヘブライ語",
+          "la": "ラテン語",
+          "grc": "古代ギリシャ語",
+          "ar": "アラビア語",
+          "sa": "サンスクリット語",
+          "ph": "ファイレクシア語",
+          "qya": "クウェンヤ"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "field": "lang",
+        "label": "言語",
+        "kind": "select",
+        "labels": {
+          "en": "英語",
+          "ja": "日本語",
+          "de": "ドイツ語",
+          "fr": "フランス語",
+          "it": "イタリア語",
+          "es": "スペイン語",
+          "pt": "ポルトガル語",
+          "ru": "ロシア語",
+          "ko": "韓国語",
+          "zhs": "簡体字中国語",
+          "zht": "繁体字中国語",
+          "he": "ヘブライ語",
+          "la": "ラテン語",
+          "grc": "古代ギリシャ語",
+          "ar": "アラビア語",
+          "sa": "サンスクリット語",
+          "ph": "ファイレクシア語",
+          "qya": "クウェンヤ"
+        }
+      },
+      {
+        "field": "illustrationId",
+        "label": "イラスト違いだけ",
+        "kind": "distinct"
+      }
+    ],
+    "marks": [
+      {
+        "field": "imageStatus",
+        "value": "placeholder",
+        "label": "代理の画像"
+      }
+    ]
+  },
+  "optionSources": {
+    "sets": {
+      "type": "json",
+      "path": "/sets",
+      "listPath": "data",
+      "valuePath": "code",
+      "labelParts": [
+        {
+          "path": "name"
+        },
+        {
+          "text": "（"
+        },
+        {
+          "path": "code",
+          "uppercase": true
+        },
+        {
+          "text": "）"
+        }
+      ],
+      "exclude": [
+        {
+          "path": "set_type",
+          "values": ["token", "memorabilia"]
+        }
+      ],
+      "excludeEmpty": true
+    }
+  },
+  "nameLookup": {
+    "params": {
+      "exactName": "{name}"
+    },
+    "faceSeparator": " // "
+  }
+}

@@ -7,7 +7,13 @@
 | ファイル | 内容 |
 | --- | --- |
 | `sample-catalog.json` | 動作を試すためのサンプル |
-| `catalog.json` | カードゲームの設定の一覧（準備中。まだ何も載せていません） |
+| `catalog.json` | カードゲームの設定の一覧 |
+
+カタログの URL:
+
+```text
+https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
+```
 
 サンプルの URL:
 
@@ -22,11 +28,27 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 
 ## 収録内容
 
-現在は **架空のサンプル設定のみ** を収録しています。`examples/` の応答もオリジナルの検証用データです。静的な検索応答なので、検索条件による絞り込みは行いません。実際のカードゲームの設定・画像・テキストは収録していません。
+| カードゲーム | 取得元 | カタログ | 対応する UniDekK |
+| --- | --- | --- | --- |
+| マジック：ザ・ギャザリング | [Scryfall](https://scryfall.com) の API | `catalog.json` | 0.3.0 以降 |
+| サンプルカードゲーム（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.1.0 以降 |
+
+このリポジトリには設定ファイルだけがあり、カードの画像やテキストは入っていません。カードの情報は、アプリが取得元から取得します。
+
+### マジック：ザ・ギャザリング
+
+- カードのデータと画像は Scryfall から取得します。Scryfall の公認を受けたものではありません。データと画像の扱いは [Scryfall の API の説明](https://scryfall.com/docs/api)、カードの権利は [Wizards of the Coast のファンコンテンツ・ポリシー](https://company.wizards.com/ja/legal/fancontentpolicy) をご覧ください。
+- UniDekK is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+### サンプルカードゲーム
+
+`examples/` の応答はオリジナルの検証用データです。静的な検索応答なので、検索条件による絞り込みは行いません。
 
 ## 使い方
 
-アプリの **設定 → カードゲームの追加と管理…**（0.2.0 までは「取得元設定の管理…」）で、「サンプルを登録」を押し、「サンプルカードゲーム」の「追加…」を選びます。配布元とカードの取得先を確かめ、「現在のワークスペースで使用する」にチェックを入れたまま「追加する」を押すと、検索できるようになります。
+アプリの **設定 → カードゲームの追加と管理…**（0.2.0 までは「取得元設定の管理…」）で、上の「カタログの URL」を登録し、「マジック：ザ・ギャザリング」の「追加…」を選びます。配布元とカードの取得先を確かめて「追加する」を押すと、検索できるようになります。
+
+サンプルを試すときは、同じ画面で「サンプルを登録」を押し、「サンプルカードゲーム」の「追加…」を選びます。配布元とカードの取得先を確かめ、「現在のワークスペースで使用する」にチェックを入れたまま「追加する」を押すと、検索できるようになります。
 
 ## 設定の ID
 

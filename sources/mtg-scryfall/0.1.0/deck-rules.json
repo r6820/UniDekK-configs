@@ -1,0 +1,756 @@
+{
+  "textIO": {
+    "output": "count-times-name",
+    "input": ["count-times-name", "count-space-name", "name-times-count", "name"],
+    "heading": {
+      "prefix": "【",
+      "suffix": "】"
+    },
+    "sectionAliases": {
+      "Deck": { "name": "メインデッキ", "role": "main" },
+      "Sideboard": { "name": "サイドボード", "role": "sideboard" },
+      "Commander": { "name": "統率者", "role": "commander" },
+      "Companion": { "name": "相棒" }
+    },
+    "stripSetCollector": true
+  },
+  "proxyPdf": {
+    "widthMm": 63,
+    "heightMm": 88
+  },
+  "attributes": {
+    "cost": {
+      "field": "manaValue",
+      "type": "number",
+      "sides": "first"
+    },
+    "color": {
+      "field": "colors",
+      "type": "list",
+      "sides": "all",
+      "separator": ",",
+      "labels": {
+        "W": "白",
+        "U": "青",
+        "B": "黒",
+        "R": "赤",
+        "G": "緑",
+        "C": "無色"
+      },
+      "emptyValue": "C"
+    },
+    "cardType": {
+      "field": "oracleTypeLine",
+      "type": "list",
+      "sides": "all",
+      "pattern": "\\b(Creature|Instant|Sorcery|Artifact|Enchantment|Planeswalker|Land|Battle)\\b",
+      "labels": {
+        "Creature": "クリーチャー",
+        "Instant": "インスタント",
+        "Sorcery": "ソーサリー",
+        "Artifact": "アーティファクト",
+        "Enchantment": "エンチャント",
+        "Planeswalker": "プレインズウォーカー",
+        "Land": "土地",
+        "Battle": "バトル"
+      },
+      "before": "—"
+    },
+    "oracleName": {
+      "field": "oracleName",
+      "type": "text",
+      "sides": "first"
+    },
+    "oracleType": {
+      "field": "oracleTypeLine",
+      "type": "text",
+      "sides": "all"
+    },
+    "oracleText": {
+      "field": "oracleText",
+      "type": "text",
+      "sides": "all"
+    },
+    "colorIdentity": {
+      "field": "colorIdentity",
+      "type": "list",
+      "sides": "first",
+      "separator": ","
+    },
+    "legalityStandard": {
+      "field": "legalityStandard",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityPioneer": {
+      "field": "legalityPioneer",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityModern": {
+      "field": "legalityModern",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityLegacy": {
+      "field": "legalityLegacy",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityVintage": {
+      "field": "legalityVintage",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityPauper": {
+      "field": "legalityPauper",
+      "type": "text",
+      "sides": "first"
+    },
+    "legalityCommander": {
+      "field": "legalityCommander",
+      "type": "text",
+      "sides": "first"
+    }
+  },
+  "stats": [
+    {
+      "id": "cost",
+      "label": "マナ総量",
+      "attribute": "cost",
+      "chart": "histogram",
+      "max": 10
+    },
+    {
+      "id": "color",
+      "label": "色",
+      "attribute": "color",
+      "chart": "bars",
+      "order": ["白", "青", "黒", "赤", "緑", "無色"],
+      "swatches": {
+        "白": "#e9d99c",
+        "青": "#5c9dcc",
+        "黒": "#70667c",
+        "赤": "#d36952",
+        "緑": "#69a676",
+        "無色": "#a6a6a6"
+      }
+    },
+    {
+      "id": "cardType",
+      "label": "タイプ",
+      "attribute": "cardType",
+      "chart": "bars",
+      "order": [
+        "クリーチャー",
+        "インスタント",
+        "ソーサリー",
+        "アーティファクト",
+        "エンチャント",
+        "プレインズウォーカー",
+        "土地",
+        "バトル"
+      ]
+    }
+  ],
+  "formats": [
+    {
+      "id": "constructed",
+      "name": "構築",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "name": "スタンダード",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityStandard",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "pioneer",
+      "name": "パイオニア",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityPioneer",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "modern",
+      "name": "モダン",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityModern",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "legacy",
+      "name": "レガシー",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityLegacy",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "vintage",
+      "name": "ヴィンテージ",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityVintage",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          },
+          "restricted": {
+            "label": "制限",
+            "allowed": true,
+            "limit": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "pauper",
+      "name": "パウパー",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 4,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 60
+          }
+        },
+        {
+          "role": "sideboard",
+          "name": "サイドボード",
+          "size": {
+            "max": 15
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityPauper",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "commander",
+      "name": "統率者戦",
+      "copyLimit": {
+        "groupBy": "oracleName",
+        "default": 1,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "oracleType",
+              "operator": "matches",
+              "value": "\\bBasic\\b"
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have any number of cards named [^\\n]+\\."
+            },
+            "limit": null
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to seven cards named [^\\n]+\\."
+            },
+            "limit": 7
+          },
+          {
+            "when": {
+              "attribute": "oracleText",
+              "operator": "matches",
+              "value": "A deck can have up to nine cards named [^\\n]+\\."
+            },
+            "limit": 9
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ（統率者を含む）",
+          "size": {
+            "min": 100,
+            "max": 100
+          },
+          "includeRoles": ["commander"]
+        },
+        {
+          "role": "commander",
+          "name": "統率者",
+          "size": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      ],
+      "legality": {
+        "attribute": "legalityCommander",
+        "values": {
+          "legal": {
+            "label": "使用可",
+            "allowed": true
+          },
+          "not_legal": {
+            "label": "使用不可",
+            "allowed": false
+          },
+          "banned": {
+            "label": "禁止",
+            "allowed": false
+          }
+        }
+      },
+      "attributeSubsets": [
+        {
+          "attribute": "colorIdentity",
+          "role": "commander",
+          "label": "固有色"
+        }
+      ]
+    }
+  ]
+}
