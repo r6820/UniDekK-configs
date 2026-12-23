@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "id": "001",
+      "name": "星のかけら",
+      "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-json/card-001.json",
+      "images": {
+        "small": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-001.png",
+        "large": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-001.png"
+      }
+    },
+    {
+      "id": "002",
+      "name": "赤い竜",
+      "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-json/card-002.json",
+      "images": {
+        "small": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-002.png",
+        "large": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-002.png"
+      }
+    },
+    {
+      "id": "003",
+      "name": "昼の狼 / 夜の狼",
+      "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-json/card-003.json",
+      "images": {
+        "small": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-front.png",
+        "large": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-front.png"
+      }
+    }
+  ],
+  "total": 3,
+  "more": false,
+  "warnings": ["「cost」は数字で指定してください。この条件は使いませんでした。"]
+}

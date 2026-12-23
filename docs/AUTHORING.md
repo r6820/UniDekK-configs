@@ -60,6 +60,23 @@ JSON 方式:
 
 HTML 方式と JSON 方式の見本は、同じ 3 枚のカードを、それぞれの方式で読みます。種類とコストの検索欄、両面のカード、名前からの検索、構築の決まりまで入っています。JSON 方式の見本には、取得元から読む選択肢と並び順もあります。設定と応答を並べて読むと、どこを読んでいるかが分かります。最小の見本は形式 1 の書き方なので、写して使うときは `metadata.json` の `configSchemaVersion` を `2` に直してください（`schemas/v2/` の JSON Schema は形式 2 用です）。新しく作るときは、アプリのひな形（2 章）から始めると、初めから形式 2 になります。架空の見本の応答は動かないファイルなので、条件を入れても絞り込まれません。送る要求は、7.5 節の表で確かめられます。
 
+ふつうの検索のほかに、次の応答も置いてあります。自分の取得元で同じ状況の応答を保存し、見比べてください。どれも、見本の設定のまま読んだときの結果です。
+
+| 応答（`examples/` の中） | 状況 | アプリの読み方 |
+| --- | --- | --- |
+| `example-html/search-page-2.html`、`example-json/search-page-2.json` | 全 23 件の 2 ページ目 | 全 2 ページ。件数を `pageSize` の 20 で割って出す。今のページは、HTML 方式では応答から読み、JSON 方式では送った番号を使う |
+| `example-html/empty.html`、`example-json/empty.json` | 0 件 | 0 件。`pageSelector` の要素と `listPath` の配列は、0 件でもある |
+| `example-html/search-incomplete.html` | リンクの無いカードと、画像の無いカード | 2 枚とも結果に出ない |
+| `example-json/search-incomplete.json` | ID の無いカードと、画像の無いカード | ID の無いカードを除いて警告を出す。画像の無いカードは、画像なしで出る |
+| `example-html/search-changed.html` | カードの要素の `class` が変わった | 件数は 3 件のまま、カードが出ない。`listSelector` を直す |
+| `example-html/maintenance.html`、`example-json/maintenance.json` | メンテナンスなど、別の内容 | エラー。`pageSelector`・`listPath` で見分ける |
+| `example-json/search-warning.json` | 取得元からの警告（`warningsPath`） | カードと一緒に警告を出す |
+| `example-json/error.json` | HTTP 200 で返るエラー（`response.error`） | エラー。`message` の文を出す（UniDekK 0.4.7 までは 0 件になる） |
+| `example-json/error-400.json` | HTTP 400 で返る検索式の誤り（`invalidQuery`） | エラー。`message` と `warnings` の文を出す |
+| `example-json/error-404.json` | HTTP 404 で返る 0 件（`emptyStatuses`） | 0 件 |
+
+`error-400.json` と `error-404.json` のほかは、アプリでも試せます。見本の設定のフォルダを写し、`scraping.json` の `search.url`（JSON 方式は `api.searchPath`）をファイルの名前に替えて、**取り込まずに診断…**（3.2 節）で選びます。この 2 つは HTTP の番号で見分けるので、ファイルを直接読んでも同じ結果になりません。
+
 AI エージェントに作ってもらうときは、[AI エージェントに設定を作ってもらうとき](AI-GUIDE.md)を渡してください。
 
 ## 2. 作り始める
@@ -523,7 +540,7 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 | `totalPath` | 全体の件数。無ければその応答の件数 |
 | `hasMorePath` | 続きがあるか（別の版の一覧で使う） |
 | `warningsPath` | 取得元からの警告の文字列の配列。画面に出す |
-| `error` | `path` の値が `equals` と同じ応答はエラーとみなし、`messagePath` の文を使う |
+| `error` | `path` の値が `equals` と同じ応答はエラーとみなし、`messagePath` の文を出す（UniDekK 0.4.7 までは、検索では 0 件になり、文は出ない） |
 | `httpErrors.emptyStatuses` | 0 件として扱う HTTP の状態（例: 検索結果 0 件を 404 で返す API） |
 | `httpErrors.invalidQuery` | 検索式の誤りを返す状態と、その文の場所 |
 | `cardIdPath` | 1 件の中の、カードの ID の場所 |
