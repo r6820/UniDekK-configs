@@ -3,9 +3,11 @@
  * UniDekK のカードゲームの設定（5 ファイル）を、アプリの取り込みと同じ処理で検査する道具。
  * Node.js 20 以降だけで動く。通信も、ファイルの書き込みもしない。
  *
- *   node validate.mjs <5 ファイルのフォルダ>…
+ *   node validate.mjs [--json] [--strict] <5 ファイルのフォルダ>…
  *
  * 問題があると、場所と理由を出し、終了コードを 1 にする。
+ * 思ったとおりに動かないと分かる設定には警告を出す。--strict を付けると、警告でも終了コードを 1 にする。
+ * --json を付けると、結果を JSON で標準出力に出す。
  * アプリのソースから自動で作っているので、このファイルは直接書き換えない。
  *
  * zod（https://github.com/colinhacks/zod）を含む。
@@ -45,6 +47,155 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// src/engine/configSafety.ts
+function issueLocation([key, ...rest]) {
+  return [fileNames[key] ?? key, rest.join(".")].filter(Boolean).join(" の ");
+}
+function configProblem([key, ...rest], message) {
+  return Object.hasOwn(fileNames, key ?? "") ? { file: fileNames[key], path: rest, message } : { path: key === void 0 ? rest : [key, ...rest], message };
+}
+function validateExternalConfigSafety(value) {
+  const unsafeProps = /^(?:on|dangerouslySetInnerHTML$|ref$|src|href$|action$|formAction$|formTarget$|style$)/i;
+  const visit2 = (node2, path2) => {
+    const fail = (message, ...rest) => {
+      const at = [...path2, ...rest];
+      throw new ConfigCheckError(`${issueLocation(at)}: ${message}`, [configProblem(at, message)]);
+    };
+    if (path2.length > 64) throw new Error("設定の入れ子が深すぎます。");
+    if (!node2 || typeof node2 !== "object") return;
+    const record2 = node2;
+    if (record2.props && typeof record2.props === "object") {
+      const unsafe = Object.keys(record2.props).find((key) => unsafeProps.test(key));
+      if (unsafe) fail("検索フォームに許可されていないプロパティがあります。", "props", unsafe);
+    }
+    if (record2.headers && typeof record2.headers === "object") {
+      const unsafe = Object.keys(record2.headers).find(
+        (key) => !/^(accept|accept-language|content-type|user-agent|referer|origin)$/i.test(key)
+      );
+      if (unsafe) fail("許可されていない通信ヘッダーがあります。", "headers", unsafe);
+    }
+    for (const [key, child] of Object.entries(record2)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype")
+        fail("設定に許可されていないキーがあります。", key);
+      if (typeof child === "string" && (key === "pattern" || key === "regex" || key === "value" && record2.operator === "matches")) {
+        if (child.length > 256 || /\\(?:[1-9]|k<)|\(\?[=!<]|\([^)]*[+*?{|][^)]*\)[+*?{]|\([^)]*\([^)]*\)[^)]*\)[+*?{]/.test(
+          child
+        ))
+          fail("外部設定に複雑な正規表現があります。", key);
+      }
+      visit2(child, [...path2, key]);
+    }
+  };
+  visit2(value, []);
+}
+var ConfigCheckError, fileNames;
+var init_configSafety = __esm({
+  "src/engine/configSafety.ts"() {
+    ConfigCheckError = class extends Error {
+      constructor(text, problems) {
+        super(text);
+        this.problems = problems;
+      }
+    };
+    fileNames = {
+      metadata: "metadata.json",
+      scraping: "scraping.json",
+      searchForm: "search-form.json",
+      cardEditor: "card-editor.json",
+      deckRules: "deck-rules.json"
+    };
+  }
+});
+
+// src/engine/configWarnings.ts
+function valueKind(field) {
+  if (field.type === "checkboxList") return "array";
+  if (field.type === "searchableSelect" && field.multiple) return "array";
+  if (field.type === "checkbox" || field.type === "checkboxWithLabel") return "boolean";
+  return void 0;
+}
+function formInputs(form) {
+  const inputs = /* @__PURE__ */ new Map();
+  const add = (field) => {
+    if (!field.name || field.type === "submitButton") return;
+    if (field.type === "rangeInput" && field.name.endsWith("Range")) {
+      const base = field.name.slice(0, -"Range".length);
+      inputs.set(`${base}_lower`, field).set(`${base}_upper`, field);
+    } else inputs.set(field.name, field);
+  };
+  const visit2 = (nodes) => {
+    for (const node2 of nodes) {
+      if (node2.field) add(node2.field);
+      if (node2.children) visit2(node2.children);
+    }
+  };
+  Object.values(form.fields).forEach(add);
+  visit2(form.layout);
+  return inputs;
+}
+function configWarnings({
+  metadata,
+  scraping,
+  searchForm
+}) {
+  const warnings = [];
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(metadata.version))
+    warnings.push({
+      code: "VERSION_NOT_PUBLISHABLE",
+      file: "metadata.json",
+      path: ["version"],
+      message: "手元では使えますが、カタログを作る道具では受け付けません。配るときは 0.1.0 の形にしてください。"
+    });
+  if (scraping.sourceType !== "json") return warnings;
+  const { query, queryFields, fixedQuery = [], requestFields = {} } = scraping.api;
+  const inputs = formInputs(searchForm);
+  if (query.skipEmpty && !fixedQuery.join(query.syntax.conditionJoin) && !Object.keys(queryFields).some((name) => inputs.has(name)))
+    warnings.push({
+      code: "EMPTY_QUERY_ALWAYS_SKIPPED",
+      file: "scraping.json",
+      path: ["api", "query", "skipEmpty"],
+      message: "検索の画面から検索式を作る項目が無いので、検索が 1 度も送信されません。requestFields だけで条件を送るなら false にしてください。"
+    });
+  const owners = /* @__PURE__ */ new Map();
+  for (const [name, { param, values }] of Object.entries(requestFields)) {
+    const field = inputs.get(name);
+    if (!field) continue;
+    const path2 = ["api", "requestFields", name];
+    const kind = valueKind(field);
+    if (kind === "array")
+      warnings.push({
+        code: "REQUEST_FIELD_ARRAY_NOT_SENT",
+        file: "scraping.json",
+        path: path2,
+        message: `検索の画面で複数選べる項目（${field.type}）の値は、requestFields では送信できません。dropdown などの 1 つだけ選ぶ部品にするか、queryFields で検索式にしてください。`
+      });
+    if (kind === "boolean" && !Object.hasOwn(values ?? {}, "true"))
+      warnings.push({
+        code: "REQUEST_FIELD_BOOLEAN_NOT_SENT",
+        file: "scraping.json",
+        path: path2,
+        message: 'チェックを付けても送信されません。values に "true" のときの値を書いてください（例: { "true": "1" }）。'
+      });
+    const owner = owners.get(param);
+    if (owner !== void 0)
+      warnings.push({
+        code: "REQUEST_PARAM_SHARED",
+        file: "scraping.json",
+        path: [...path2, "param"],
+        message: `「${owner}」と同じ引数「${param}」を使っています。両方に入力すると、後に書いた「${name}」の値だけを送信します。`
+      });
+    owners.set(param, name);
+  }
+  return warnings;
+}
+function warningText({ file: file2, path: path2, message }) {
+  return `${file2} の ${path2.join(".")}: ${message}`;
+}
+var init_configWarnings = __esm({
+  "src/engine/configWarnings.ts"() {
+  }
+});
+
 // src/shared/schemas/configFormat.ts
 function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = upgrades) {
   const metadata = isObject(config2) ? config2.metadata : void 0;
@@ -83,7 +234,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.4.8";
+    version = "0.4.9";
   }
 });
 
@@ -13742,80 +13893,44 @@ var init_configCatalog = __esm({
   }
 });
 
-// src/engine/configSafety.ts
-function issueLocation([key, ...rest]) {
-  return [fileNames[key] ?? key, rest.join(".")].filter(Boolean).join(" の ");
-}
-function validateExternalConfigSafety(value) {
-  const unsafeProps = /^(?:on|dangerouslySetInnerHTML$|ref$|src|href$|action$|formAction$|formTarget$|style$)/i;
-  const visit2 = (node2, path2) => {
-    const fail = (message, ...rest) => {
-      throw new Error(`${issueLocation([...path2, ...rest])}: ${message}`);
-    };
-    if (path2.length > 64) throw new Error("設定の入れ子が深すぎます。");
-    if (!node2 || typeof node2 !== "object") return;
-    const record2 = node2;
-    if (record2.props && typeof record2.props === "object") {
-      const unsafe = Object.keys(record2.props).find((key) => unsafeProps.test(key));
-      if (unsafe) fail("検索フォームに許可されていないプロパティがあります。", "props", unsafe);
-    }
-    if (record2.headers && typeof record2.headers === "object") {
-      const unsafe = Object.keys(record2.headers).find(
-        (key) => !/^(accept|accept-language|content-type|user-agent|referer|origin)$/i.test(key)
-      );
-      if (unsafe) fail("許可されていない通信ヘッダーがあります。", "headers", unsafe);
-    }
-    for (const [key, child] of Object.entries(record2)) {
-      if (key === "__proto__" || key === "constructor" || key === "prototype")
-        fail("設定に許可されていないキーがあります。", key);
-      if (typeof child === "string" && (key === "pattern" || key === "regex" || key === "value" && record2.operator === "matches")) {
-        if (child.length > 256 || /\\(?:[1-9]|k<)|\(\?[=!<]|\([^)]*[+*?{|][^)]*\)[+*?{]|\([^)]*\([^)]*\)[^)]*\)[+*?{]/.test(
-          child
-        ))
-          fail("外部設定に複雑な正規表現があります。", key);
-      }
-      visit2(child, [...path2, key]);
-    }
-  };
-  visit2(value, []);
-}
-var fileNames;
-var init_configSafety = __esm({
-  "src/engine/configSafety.ts"() {
-    fileNames = {
-      metadata: "metadata.json",
-      scraping: "scraping.json",
-      searchForm: "search-form.json",
-      cardEditor: "card-editor.json",
-      deckRules: "deck-rules.json"
-    };
-  }
-});
-
 // src/engine/siteConfig.ts
 function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
   validateExternalConfigSafety(config2);
   const result = validateSiteConfig(config2);
   if (!result.success) {
-    const issues = result.error.issues;
-    const lines = issues.slice(0, maxIssues).map((issue2) => {
-      const where = issueLocation(issue2.path.map(String));
-      return where ? `${where}: ${issue2.message}` : issue2.message;
+    const issues = [
+      ...new Map(
+        result.error.issues.map(({ path: path2, message }) => [
+          JSON.stringify([path2, message]),
+          { path: path2.map(String), message }
+        ])
+      ).values()
+    ];
+    const lines = issues.slice(0, maxIssues).map(({ path: path2, message }) => {
+      const where = issueLocation(path2);
+      return where ? `${where}: ${message}` : message;
     });
     if (issues.length > maxIssues) lines.push(`ほか ${issues.length - maxIssues} 件`);
-    throw new Error(`設定の検証に失敗しました:
-${lines.join("\n")}`);
+    throw new ConfigCheckError(
+      `設定の検証に失敗しました:
+${lines.join("\n")}`,
+      issues.map(({ path: path2, message }) => configProblem(path2, message))
+    );
   }
   const source = result.data.scraping;
   const base = new URL(source.baseUrl);
   const searchPath = source.sourceType === "json" ? source.api.searchPath : source.search.url;
   const location = source.sourceType === "json" ? "api.searchPath" : "search.url";
-  if (!URL.canParse(searchPath, base))
-    throw new Error(`scraping.json の ${location}: 検索先の URL を確認してください。`);
+  const fail = (message) => {
+    throw new ConfigCheckError(`scraping.json の ${location}: ${message}`, [
+      { file: "scraping.json", path: location.split("."), message }
+    ]);
+  };
+  if (!URL.canParse(searchPath, base)) fail("検索先の URL を確認してください。");
   const endpoint = new URL(searchPath, base);
   if (endpoint.origin !== base.origin || endpoint.username || endpoint.password)
-    throw new Error(`scraping.json の ${location}: 検索先が取得元の通信先と異なります。`);
+    fail("検索先が取得元の通信先と異なります。");
   return result.data;
 }
 var MAX_ISSUES;
@@ -13911,7 +14026,8 @@ async function readLocalFiles(directory2) {
       );
     } catch (error2) {
       if (error2 instanceof Error && error2.message.startsWith(file2)) throw error2;
-      throw new Error(isMissing(error2) ? `${file2} がありません。` : `${file2} を読み込めません。`);
+      const message = isMissing(error2) ? `${file2} がありません。` : `${file2} を読み込めません。`;
+      throw new ConfigCheckError(message, [{ file: file2, message }]);
     }
     remaining -= bytes[file2].byteLength;
   }
@@ -13926,19 +14042,23 @@ function readConfigFiles(bytes, maxIssues) {
         return [configFileNames[file2], JSON.parse(bytes[file2].toString("utf8"))];
       } catch (error2) {
         const at = /line (\d+) column (\d+)/.exec(String(error2));
-        throw new Error(
-          `${file2}：JSON の書き方を確認してください${at ? `（${at[1]} 行目の ${at[2]} 文字目の近く）` : ""}。`
-        );
+        const message = `JSON の書き方を確認してください${at ? `（${at[1]} 行目の ${at[2]} 文字目の近く）` : ""}。`;
+        throw new ConfigCheckError(`${file2}：${message}`, [{ file: file2, message }]);
       }
     })
   );
   const config2 = checkSiteConfig(raw, maxIssues);
   if (!sourceIdSchema.safeParse(config2.metadata.id).success)
-    throw new Error("metadata.json の id：取得元の ID を確認してください。");
+    throw new ConfigCheckError("metadata.json の id：取得元の ID を確認してください。", [
+      { file: "metadata.json", path: ["id"], message: "取得元の ID を確認してください。" }
+    ]);
   try {
     parsePublicHttpsUrl(config2.scraping.baseUrl);
   } catch {
-    throw new Error("scraping.json の baseUrl：公開 HTTPS の URL を指定してください。");
+    const message = "公開 HTTPS の URL を指定してください。";
+    throw new ConfigCheckError(`scraping.json の baseUrl：${message}`, [
+      { file: "scraping.json", path: ["baseUrl"], message }
+    ]);
   }
   return { config: config2, raw, format: raw.metadata.configSchemaVersion };
 }
@@ -13949,6 +14069,7 @@ var LIMIT, files, isMissing;
 var init_localSourceConfig = __esm({
   "src/main/services/localSourceConfig.ts"() {
     init_configCatalog();
+    init_configSafety();
     init_siteConfig();
     init_publicHttps();
     init_readLimitedText();
@@ -13962,32 +14083,69 @@ var init_localSourceConfig = __esm({
 import { basename, resolve } from "node:path";
 var require_validate_config = __commonJS({
   "scripts/validate-config.ts"() {
+    init_configSafety();
+    init_configWarnings();
     init_configFormat();
     init_app_version();
     init_localSourceConfig();
-    async function main(folders) {
-      if (!folders.length || folders.some((folder) => folder.startsWith("-"))) {
-        console.error("使い方: node validate.mjs <5 ファイルのフォルダ>…");
+    async function check2(folder, strict) {
+      const label = basename(resolve(folder));
+      try {
+        const { config: config2, format } = await readLocalSourceConfig(folder, Infinity);
+        const { name, version: version3 } = config2.metadata;
+        const method = config2.scraping.sourceType === "json" ? "json" : "html";
+        const warnings = configWarnings(config2);
+        const about = `${label}（${name} ${version3}、${method.toUpperCase()} 方式、設定の形式 ${format}）`;
+        return {
+          result: {
+            folder,
+            ok: !strict || !warnings.length,
+            name,
+            version: version3,
+            method,
+            format,
+            errors: [],
+            warnings
+          },
+          text: warnings.length ? [
+            `警告が ${warnings.length} 件あります: ${about}`,
+            ...warnings.map((warning) => `  警告: ${warningText(warning)}`)
+          ].join("\n") : `問題ありません: ${about}`
+        };
+      } catch (error2) {
+        const message = error2 instanceof Error ? error2.message : String(error2);
+        const hint = error2 instanceof NewerConfigFormatError ? "\nこの道具も、新しいものを取り直してください。" : "";
+        return {
+          result: {
+            folder,
+            ok: false,
+            errors: error2 instanceof ConfigCheckError ? error2.problems : [{ message: message + hint }],
+            warnings: []
+          },
+          text: `${label}: ${message}${hint}`
+        };
+      }
+    }
+    async function main(args) {
+      const options = args.filter((arg) => arg.startsWith("-"));
+      const folders = args.filter((arg) => !arg.startsWith("-"));
+      if (!folders.length || options.some((option) => !["--json", "--strict"].includes(option))) {
+        console.error("使い方: node validate.mjs [--json] [--strict] <5 ファイルのフォルダ>…");
         process.exitCode = 2;
         return;
       }
+      const json2 = options.includes("--json");
+      const results = [];
       for (const folder of folders) {
-        const label = basename(resolve(folder));
-        try {
-          const { config: config2, format } = await readLocalSourceConfig(folder, Infinity);
-          const { name, version: version3 } = config2.metadata;
-          const method = config2.scraping.sourceType === "json" ? "JSON" : "HTML";
-          console.log(
-            `問題ありません: ${label}（${name} ${version3}、${method} 方式、設定の形式 ${format}）`
-          );
-        } catch (error2) {
-          process.exitCode = 1;
-          console.error(`${label}: ${error2 instanceof Error ? error2.message : String(error2)}`);
-          if (error2 instanceof NewerConfigFormatError)
-            console.error("この道具も、新しいものを取り直してください。");
-        }
+        const { result, text } = await check2(folder, options.includes("--strict"));
+        results.push(result);
+        if (!json2) (result.errors.length ? console.error : console.log)(text);
       }
-      console.log(`UniDekK ${APP_VERSION} の取り込みと同じ検査です。取得元との通信は確かめていません。`);
+      const ok = results.every((result) => result.ok);
+      if (!ok) process.exitCode = 1;
+      console.log(
+        json2 ? JSON.stringify({ appVersion: APP_VERSION, ok, results }, null, 2) : `UniDekK ${APP_VERSION} の取り込みと同じ検査です。取得元との通信は確かめていません。`
+      );
     }
     void main(process.argv.slice(2));
   }
