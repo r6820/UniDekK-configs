@@ -1,0 +1,1454 @@
+{
+  "title": "UniDekK scraping.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "nameLookup": {
+          "type": "object",
+          "properties": {
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "description": "検索欄の項目名 → 値。{name} がカード名に替わる"
+            },
+            "faceSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "matchBy": {
+              "type": "string",
+              "enum": [
+                "result",
+                "detail"
+              ],
+              "description": "detail なら、検索結果に名前が無い取得元として、詳細の名前で照らし合わせる"
+            }
+          },
+          "required": [
+            "params"
+          ],
+          "additionalProperties": false,
+          "description": "カード名から探す宣言。デッキのテキストの読み込みに使う"
+        },
+        "siteName": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "取得元の URL（https）。検索・詳細・選択肢の取得は、同じ origin に限られる"
+        },
+        "optionSources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "html"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "selector": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "valueAttribute": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labelAttribute": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "excludeEmpty": {
+                    "type": "boolean"
+                  },
+                  "ttlMs": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "path",
+                  "selector",
+                  "valueAttribute"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "json"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "listPath": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "valuePath": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labelParts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "uppercase": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "values": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "excludeEmpty": {
+                    "type": "boolean"
+                  },
+                  "ttlMs": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "path",
+                  "listPath",
+                  "valuePath",
+                  "labelParts"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "検索欄の選択肢を取得元から読む宣言"
+        },
+        "identity": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "同じカードとみなす項目。公開した後は変えない。省略すると [\"cardId\"]"
+        },
+        "sourceType": {
+          "type": "string",
+          "const": "html"
+        },
+        "minRequestIntervalMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "要求の最小の間隔（ミリ秒）"
+        },
+        "variants": {
+          "type": "object",
+          "properties": {
+            "displayFields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labels": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "select",
+                      "distinct"
+                    ]
+                  },
+                  "labels": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "label",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "field",
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "nameParam": {
+              "type": "string",
+              "minLength": 1
+            },
+            "searchParams": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            },
+            "matchDetailField": {
+              "type": "string",
+              "const": "name"
+            },
+            "prefetch": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "displayFields",
+            "filters",
+            "nameParam",
+            "searchParams",
+            "matchDetailField"
+          ],
+          "additionalProperties": false,
+          "description": "別の版の一覧の宣言"
+        },
+        "search": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST"
+              ]
+            },
+            "contentType": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "description": "取得元に送る引数の名前"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "string",
+                      "array",
+                      "number"
+                    ]
+                  },
+                  "defaultValue": {},
+                  "value": {
+                    "description": "入力によらず送る固定の値"
+                  },
+                  "condition": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "equals": {}
+                    },
+                    "required": [
+                      "field",
+                      "equals"
+                    ],
+                    "additionalProperties": false,
+                    "description": "別の項目がこの値のときだけ送る"
+                  }
+                },
+                "required": [
+                  "target"
+                ],
+                "additionalProperties": false
+              },
+              "description": "送る引数。キーは検索欄の項目名。pagenum はページ番号（1 から）"
+            },
+            "resultParser": {
+              "type": "object",
+              "properties": {
+                "pageSelector": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024,
+                  "description": "0 件でも検索結果のページに必ずある要素"
+                },
+                "listSelector": {
+                  "type": "string",
+                  "maxLength": 1024,
+                  "description": "カード 1 枚ずつの要素"
+                },
+                "fields": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "description": "1 枚の要素から取り出す項目。detailUrl と thumbnailUrl が取れないカードは結果に出ない"
+                }
+              },
+              "required": [
+                "listSelector",
+                "fields"
+              ],
+              "additionalProperties": false
+            },
+            "pagination": {
+              "type": "object",
+              "properties": {
+                "totalCount": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "currentPage": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "totalCount",
+                "currentPage",
+                "pageSize"
+              ],
+              "additionalProperties": false,
+              "description": "件数とページ番号の読み方。省略できない"
+            }
+          },
+          "required": [
+            "url",
+            "method",
+            "params",
+            "resultParser",
+            "pagination"
+          ],
+          "additionalProperties": false
+        },
+        "detail": {
+          "type": "object",
+          "properties": {
+            "idFromUrl": {
+              "type": "object",
+              "properties": {
+                "regex": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "regex",
+                "group"
+              ],
+              "additionalProperties": false,
+              "description": "詳細の URL から cardId を取り出す"
+            },
+            "headers": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "parser": {
+              "type": "object",
+              "properties": {
+                "containerSelector": {
+                  "type": "string",
+                  "maxLength": 1024,
+                  "description": "カードの面 1 つずつの要素"
+                },
+                "postProcess": {
+                  "type": "object",
+                  "properties": {
+                    "nameSplitter": {
+                      "type": "string"
+                    },
+                    "joinNamesWhen": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "includesAny": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "includesAny"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "fields": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "description": "面ごとに取り出す項目。name は必ず書く"
+                }
+              },
+              "required": [
+                "containerSelector",
+                "fields"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "parser"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "siteName",
+        "baseUrl",
+        "search",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "nameLookup": {
+          "type": "object",
+          "properties": {
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "description": "検索欄の項目名 → 値。{name} がカード名に替わる"
+            },
+            "faceSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "matchBy": {
+              "type": "string",
+              "enum": [
+                "result",
+                "detail"
+              ],
+              "description": "detail なら、検索結果に名前が無い取得元として、詳細の名前で照らし合わせる"
+            }
+          },
+          "required": [
+            "params"
+          ],
+          "additionalProperties": false,
+          "description": "カード名から探す宣言。デッキのテキストの読み込みに使う"
+        },
+        "siteName": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "取得元の URL（https）。検索・詳細・選択肢の取得は、同じ origin に限られる"
+        },
+        "optionSources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "html"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "selector": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "valueAttribute": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labelAttribute": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "excludeEmpty": {
+                    "type": "boolean"
+                  },
+                  "ttlMs": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "path",
+                  "selector",
+                  "valueAttribute"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "json"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "listPath": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "valuePath": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labelParts": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "uppercase": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "values": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "excludeEmpty": {
+                    "type": "boolean"
+                  },
+                  "ttlMs": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "path",
+                  "listPath",
+                  "valuePath",
+                  "labelParts"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "検索欄の選択肢を取得元から読む宣言"
+        },
+        "identity": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "同じカードとみなす項目。公開した後は変えない。省略すると [\"cardId\"]"
+        },
+        "sourceType": {
+          "type": "string",
+          "const": "json"
+        },
+        "api": {
+          "type": "object",
+          "properties": {
+            "searchPath": {
+              "type": "string",
+              "description": "検索のパス。baseUrl から解決する"
+            },
+            "response": {
+              "type": "object",
+              "properties": {
+                "listPath": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "カードの配列の場所。応答の全体が配列なら $。0 件なら空の配列が要る"
+                },
+                "totalPath": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "全体の件数の場所。応答に無ければ省略する"
+                },
+                "hasMorePath": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "warningsPath": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "error": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "equals": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "messagePath": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "equals",
+                    "messagePath"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "listPath"
+              ],
+              "additionalProperties": false
+            },
+            "httpErrors": {
+              "type": "object",
+              "properties": {
+                "emptyStatuses": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 400,
+                    "maximum": 599
+                  }
+                },
+                "invalidQuery": {
+                  "type": "object",
+                  "properties": {
+                    "statuses": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                      }
+                    },
+                    "messagePath": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "warningsPath": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "statuses",
+                    "messagePath"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "pagination": {
+              "type": "object",
+              "properties": {
+                "param": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "firstPage": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "firstOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "additionalProperties": false,
+              "description": "ページの送り方。firstPage（ページ番号）か firstOffset（何件目から）のどちらかを書く。省略するとページは 1 つ"
+            },
+            "query": {
+              "type": "object",
+              "properties": {
+                "param": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "検索式を送る引数の名前。検索式が空でも送る"
+                },
+                "skipEmpty": {
+                  "type": "boolean",
+                  "description": "true なら、検索式が空のときは送らずに 0 件にする"
+                },
+                "syntax": {
+                  "type": "object",
+                  "properties": {
+                    "conditionJoin": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "and": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "or": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "groupStart": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "groupEnd": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "quote": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "escapedQuote": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "defaultComparator": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "conditionJoin",
+                    "and",
+                    "or",
+                    "groupStart",
+                    "groupEnd",
+                    "quote",
+                    "escapedQuote",
+                    "defaultComparator"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "param",
+                "skipEmpty",
+                "syntax"
+              ],
+              "additionalProperties": false,
+              "description": "検索式を 1 つの引数で送る宣言。検索式の無い API では省略する"
+            },
+            "cardIdPath": {
+              "type": "string",
+              "minLength": 1,
+              "description": "1 件の中の、カードの ID の場所。cardId になる"
+            },
+            "detail": {
+              "type": "object",
+              "properties": {
+                "idPath": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "namePath": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "facesPath": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "面の配列の場所。両面のカードが無ければ省略する"
+                }
+              },
+              "required": [
+                "idPath",
+                "namePath"
+              ],
+              "additionalProperties": false
+            },
+            "headers": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "requestParams": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "常に送る引数"
+            },
+            "requestFields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "param": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "values": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "入力の値 → 送る値。書いていない値は送らない"
+                  },
+                  "join": {
+                    "type": "string",
+                    "description": "複数選択の値をつなぐ文字。書かないと複数選択は送れない"
+                  },
+                  "format": {
+                    "type": "string",
+                    "description": "値の前後に足す文字。{value} を 1 回だけ書く（例: gte:{value}）"
+                  },
+                  "append": {
+                    "type": "boolean",
+                    "description": "true なら、同じ引数を上書きせずに足す"
+                  }
+                },
+                "required": [
+                  "param"
+                ],
+                "additionalProperties": false
+              },
+              "description": "検索欄の項目名 → 検索式と別に送る引数"
+            },
+            "fixedQuery": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "queryFields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "operator": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "comparator": {
+                    "type": "string"
+                  },
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "or",
+                      "and"
+                    ]
+                  },
+                  "combine": {
+                    "type": "boolean"
+                  },
+                  "soloValues": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "quote": {
+                    "type": "boolean"
+                  },
+                  "modeField": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "modes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "operator": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "comparator": {
+                          "type": "string"
+                        },
+                        "join": {
+                          "type": "string",
+                          "enum": [
+                            "or",
+                            "and"
+                          ]
+                        },
+                        "combine": {
+                          "type": "boolean"
+                        },
+                        "soloValues": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "split": {
+                    "type": "string",
+                    "const": "words"
+                  },
+                  "aliases": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "raw": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "検索欄の項目名 → 検索式の条件の作り方"
+            },
+            "pageSize": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "1 ページの件数。取得元が返す件数と合わせる"
+            },
+            "minRequestIntervalMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pathIntervalsMs": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/.*"
+              },
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "cacheTtlMs": {
+              "type": "number",
+              "minimum": 0,
+              "description": "同じ応答を使い回す時間（ミリ秒）。省略すると 5 分"
+            },
+            "cardFields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "pattern": "^(?:[^{}]*\\{[^{}]+\\})+[^{}]*$"
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "description": "検索結果の項目名 → 1 件の中の場所。{ \"url\": \"cards/{id}\" } で URL を組み立てられる"
+            },
+            "detailFields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "pattern": "^(?:[^{}]*\\{[^{}]+\\})+[^{}]*$"
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "description": "詳細の項目名 → 面（無ければカード全体）の中の場所。URL の組み立ても書ける"
+            }
+          },
+          "required": [
+            "searchPath",
+            "response",
+            "cardIdPath",
+            "detail",
+            "cardFields",
+            "detailFields"
+          ],
+          "additionalProperties": false
+        },
+        "variants": {
+          "type": "object",
+          "properties": {
+            "displayFields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "labels": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "select",
+                      "distinct"
+                    ]
+                  },
+                  "labels": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "label",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "field",
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "urlField": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requestParams": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "fields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "displayFields",
+            "filters",
+            "urlField",
+            "requestParams",
+            "fields"
+          ],
+          "additionalProperties": false,
+          "description": "別の版の一覧の宣言"
+        }
+      },
+      "required": [
+        "siteName",
+        "baseUrl",
+        "sourceType",
+        "api"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "selector": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "source": {
+          "type": "string"
+        },
+        "attr": {
+          "type": "string"
+        },
+        "regex": {
+          "type": "string"
+        },
+        "resolveUrl": {
+          "type": "boolean"
+        },
+        "fallback": {
+          "type": "string"
+        },
+        "remove": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "trim": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "number"
+          ]
+        },
+        "join": {
+          "type": "string"
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "001",
+  "name": "星のかけら",
+  "set": "first",
+  "type": "道具",
+  "cost": 1,
+  "text": "見本用の架空のカードです。\nデッキに何枚でも入れられます。",
+  "image": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-001"
+}

@@ -1,0 +1,98 @@
+{
+  "sourceType": "json",
+  "siteName": "検索式の無い API のサンプル",
+  "baseUrl": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-json-params/",
+  "identity": ["cardId"],
+  "nameLookup": {
+    "params": {
+      "keyword": "{name}"
+    },
+    "faceSeparator": " / "
+  },
+  "optionSources": {
+    "sets": {
+      "type": "json",
+      "path": "/r6820/UniDekK-configs/main/examples/example-json-params/sets.json",
+      "listPath": "$",
+      "valuePath": "id",
+      "labelParts": [
+        {
+          "path": "name"
+        }
+      ]
+    }
+  },
+  "api": {
+    "searchPath": "cards.json",
+    "requestParams": {
+      "limit": "20"
+    },
+    "requestFields": {
+      "keyword": {
+        "param": "name"
+      },
+      "cardType": {
+        "param": "type",
+        "join": "|",
+        "values": {
+          "生き物": "creature",
+          "道具": "tool",
+          "エクストラ": "extra"
+        }
+      },
+      "set": {
+        "param": "set",
+        "join": ","
+      },
+      "cost_lower": {
+        "param": "cost",
+        "format": "gte:{value}",
+        "append": true
+      },
+      "cost_upper": {
+        "param": "cost",
+        "format": "lte:{value}",
+        "append": true
+      },
+      "doubleFaced": {
+        "param": "double",
+        "values": {
+          "true": "1"
+        }
+      }
+    },
+    "pagination": {
+      "param": "offset",
+      "firstOffset": 0
+    },
+    "pageSize": 20,
+    "minRequestIntervalMs": 1000,
+    "response": {
+      "listPath": "$"
+    },
+    "cardIdPath": "id",
+    "cardFields": {
+      "name": "name",
+      "thumbnailUrl": {
+        "url": "{image}.png"
+      },
+      "detailUrl": {
+        "url": "card-{id}.json"
+      }
+    },
+    "detail": {
+      "idPath": "id",
+      "namePath": "name",
+      "facesPath": "faces"
+    },
+    "detailFields": {
+      "name": "name",
+      "cardType": "type",
+      "cost": "cost",
+      "text": "text",
+      "imageUrl": {
+        "url": "{image}.png"
+      }
+    }
+  }
+}

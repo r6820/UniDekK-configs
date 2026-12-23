@@ -1,0 +1,44 @@
+{
+  "title": "UniDekK metadata.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "プラグインを見分ける ID。新しいプラグインでは、新しい UUID を小文字で書く。公開した後は変えない"
+    },
+    "name": {
+      "type": "string",
+      "description": "画面に出す名前"
+    },
+    "description": {
+      "type": "string"
+    },
+    "notice": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "注意書き。文字だけで、改行はそのまま出る"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "このプラグインのバージョン（0.1.0 の形）。公開した後に中身を変えたら上げる"
+    },
+    "configSchemaVersion": {
+      "type": "number",
+      "const": 3,
+      "description": "5 ファイルの形式の番号"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version",
+    "configSchemaVersion"
+  ],
+  "additionalProperties": false
+}

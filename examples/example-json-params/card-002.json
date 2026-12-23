@@ -1,0 +1,9 @@
+{
+  "id": "002",
+  "name": "赤い竜",
+  "set": "first",
+  "type": "生き物",
+  "cost": 5,
+  "text": "空を飛ぶ。",
+  "image": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-002"
+}

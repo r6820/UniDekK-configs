@@ -1,20 +1,30 @@
-# 取得元設定の作り方
+# プラグインの作り方
 
-UniDekK でカードを検索するための「取得元設定」（アプリの画面では「カードゲームの設定」）を、自分で作る手順と、各ファイルの書き方です。UniDekK 0.3.0 以降が対象です。0.2.0 は形式 1 の設定しか読めないので、0.2.0 でも使う設定は `configSchemaVersion` を `1` にし、`notice` を書かないでください。0.2.0 までは、メニューの名前が「取得元設定の管理…」、取り込みが「ファイルから取り込む」です。
+UniDekK でカードを検索するためのプラグインを、自分で作る手順と、各ファイルの書き方です。UniDekK 0.3.0 以降が対象です。0.2.0 は形式 1 のプラグインしか読めないので、0.2.0 でも使うプラグインは `configSchemaVersion` を `1` にし、`notice` を書かないでください。
+
+この手引きの言葉は、UniDekK 0.5.0 の画面に合わせています。それより前の画面では、次の名前です。
+
+| この手引き | 0.4.9 まで | 0.2.0 まで |
+| --- | --- | --- |
+| プラグイン | カードゲームの設定 | 取得元設定 |
+| テンプレート（「新しいプラグインを作る」） | ひな形（「新しい設定を作る」） | 同左 |
+| フォルダから追加 | フォルダから取り込む | ファイルから取り込む |
+| 追加せずに診断… | 取り込まずに診断…（0.4.6 から） | なし |
+| プラグインの追加と管理… | カードゲームの追加と管理… | 取得元設定の管理… |
 
 ## 1. はじめに
 
-取得元設定は、カードのデータをどこから・どう読むかを書いた 5 つの JSON ファイルです。
+プラグインは、カードのデータをどこから・どう読むかを書いた 5 つの JSON ファイルです。プログラムは含みません。
 
 | ファイル | 内容 |
 | --- | --- |
-| `metadata.json` | ID・名前・版 |
+| `metadata.json` | ID・名前・バージョン |
 | `scraping.json` | 取得元の URL と、検索・詳細の読み方 |
 | `search-form.json` | 検索欄に並べる入力項目 |
 | `card-editor.json` | カードを編集する画面の項目名 |
-| `deck-rules.json` | デッキの統計・構築の決まり（中身は空でもよい） |
+| `deck-rules.json` | デッキの統計・構築ルール（中身は空でもよい） |
 
-**5 つとも必要です。** 1 つでも無いと取り込めません。
+**5 つとも必要です。** 1 つでも無いと追加できません。
 
 取得の方式は 2 つあります。
 
@@ -25,13 +35,13 @@ UniDekK でカードを検索するための「取得元設定」（アプリの
 
 ### 1.1 作れるかを確かめる
 
-作り始める前に、取得元が次に当てはまるかを確かめてください。アプリの設定だけでは、当てはまらない取得元には対応できません。
+作り始める前に、取得元が次に当てはまるかを確かめてください。プラグインを書くだけでは、当てはまらない取得元には対応できません。
 
 共通:
 
 - `https://` で、ログインや API キーなしで読める。Cookie と認証のヘッダーは送れません。
 - 検索・詳細・選択肢の URL が、同じ origin（スキーム・ホスト・ポート）にある。画像は別の origin でもかまいません。
-- 検索がページ番号で送れる（1 ページ目、2 ページ目…）。次のページの印（カーソル）や、何件目からかで送る方式には対応していません。
+- 検索が、ページ番号（1 ページ目、2 ページ目…）で送れる。JSON 方式では、何件目からか（`offset`）で送る API と、ページの無い API も読めます（形式 3）。次のページの印（カーソル）で送る方式には対応していません。
 - 1 回の応答が 16 MB 以下で、15 秒以内に終わる。
 
 HTML 方式:
@@ -43,24 +53,28 @@ HTML 方式:
 JSON 方式:
 
 - `GET` で検索できる。`POST` や GraphQL の API には対応していません。
-- 検索の条件を、1 つの引数の検索式か、項目ごとの引数で送れる。項目ごとの引数だけの API では、空の検索式の引数（`q=`）が付いても断られないこと（7.6 節）。
-- カードが配列で返り、1 件ずつに ID・名前・画像の URL・**詳細の JSON の URL** がある。ID から詳細の URL を組み立てることはできません。
+- 検索の条件を、1 つの引数の検索式か、項目ごとの引数で送れる。
+- カードが配列で返り、1 件ずつに ID と名前がある。
+- 詳細の JSON の URL と画像の URL が、1 件ずつに入っているか、ID などから組み立てられる（形式 3。7 章の「URL の組み立て」）。
 - 詳細の URL が、カード 1 枚の JSON を返す。
 
-### 1.2 見本
+形式 3（UniDekK 0.5.0 から）で書けるようになったものには、この手引きで「形式 3」と書いています。
+
+### 1.2 サンプル
 
 どれも [UniDekK-configs](https://github.com/r6820/UniDekK-configs) にあります。
 
-| 見本 | 設定 | 取得元の応答 |
+| サンプル | プラグイン | 取得元の応答 |
 | --- | --- | --- |
 | HTML 方式（架空） | `sources/example-html/` | `examples/example-html/` の HTML |
 | JSON 方式の最小（架空） | `sources/example-cards/` | `examples/example-cards/` の JSON |
-| JSON 方式の見本（架空） | `sources/example-json/` | `examples/example-json/` の JSON |
+| JSON 方式のサンプル（架空） | `sources/example-json/` | `examples/example-json/` の JSON |
+| 検索式の無い API（架空、形式 3） | `sources/example-json-params/` | `examples/example-json-params/` の JSON |
 | JSON 方式の実例 | `sources/mtg-scryfall/` | Scryfall の API |
 
-HTML 方式と JSON 方式の見本は、同じ 3 枚のカードを、それぞれの方式で読みます。種類とコストの検索欄、両面のカード、名前からの検索、構築の決まりまで入っています。JSON 方式の見本には、取得元から読む選択肢と並び順もあります。設定と応答を並べて読むと、どこを読んでいるかが分かります。最小の見本は形式 1 の書き方なので、写して使うときは `metadata.json` の `configSchemaVersion` を `2` に直してください（`schemas/v2/` の JSON Schema は形式 2 用です）。新しく作るときは、アプリのひな形（2 章）から始めると、初めから形式 2 になります。架空の見本の応答は動かないファイルなので、条件を入れても絞り込まれません。送る要求は、7.5 節の表で確かめられます。
+HTML 方式と JSON 方式のサンプルは、同じ 3 枚のカードを、それぞれの方式で読みます。種類とコストの検索欄、両面のカード、名前からの検索、構築ルールまで入っています。JSON 方式のサンプルには、取得元から読む選択肢と並び順もあります。プラグインと応答を並べて読むと、どこを読んでいるかが分かります。条件ごとに引数が分かれた API（`q=` の検索式が無いもの）では、`example-json-params` を元にしてください。形式 3 の書き方を使い、詳細と画像の URL を組み立て、最上位が配列の応答を読みます。`example-cards` は形式 1、`example-html` と `example-json` は形式 2 です。写して形式 3 の書き方を足すときは、`metadata.json` の `configSchemaVersion` を `3` に直してください。新しく作るときは、アプリのテンプレート（2 章）から始めると、初めから形式 3 になります。架空のサンプルの応答は動かないファイルなので、条件を入れても絞り込まれません。送る要求は、7.5 節の表で確かめられます。
 
-ふつうの検索のほかに、次の応答も置いてあります。自分の取得元で同じ状況の応答を保存し、見比べてください。どれも、見本の設定のまま読んだときの結果です。
+ふつうの検索のほかに、次の応答も置いてあります。自分の取得元で同じ状況の応答を保存し、見比べてください。どれも、サンプルのプラグインのまま読んだときの結果です。
 
 | 応答（`examples/` の中） | 状況 | アプリの読み方 |
 | --- | --- | --- |
@@ -75,70 +89,70 @@ HTML 方式と JSON 方式の見本は、同じ 3 枚のカードを、それぞ
 | `example-json/error-400.json` | HTTP 400 で返る検索式の誤り（`invalidQuery`） | エラー。`message` と `warnings` の文を出す |
 | `example-json/error-404.json` | HTTP 404 で返る 0 件（`emptyStatuses`） | 0 件 |
 
-`error-400.json` と `error-404.json` のほかは、アプリでも試せます。見本の設定のフォルダを写し、`scraping.json` の `search.url`（JSON 方式は `api.searchPath`）をファイルの名前に替えて、**取り込まずに診断…**（3.2 節）で選びます。この 2 つは HTTP の番号で見分けるので、ファイルを直接読んでも同じ結果になりません。
+`error-400.json` と `error-404.json` のほかは、アプリでも試せます。サンプルのプラグインのフォルダを写し、`scraping.json` の `search.url`（JSON 方式は `api.searchPath`）をファイルの名前に替えて、**追加せずに診断…**（3.2 節）で選びます。この 2 つは HTTP の番号で見分けるので、ファイルを直接読んでも同じ結果になりません。
 
-AI エージェントに作ってもらうときは、[AI エージェントに設定を作ってもらうとき](AI-GUIDE.md)を渡してください。
+AI エージェントに作ってもらうときは、[AI エージェントにプラグインを作ってもらうとき](AI-GUIDE.md)を渡してください。
 
 ## 2. 作り始める
 
-1. UniDekK の **設定 → カードゲームの追加と管理…** を開き、「新しい設定を作る」の **作る…** を押します。
+1. UniDekK の **設定 → プラグインの追加と管理…** を開き、「新しいプラグインを作る」の **作る…** を押します。
 2. 表示する名前、取得の方式、取得元の URL を入れ、**作る** を押します。ドキュメントの `UniDekK\config` に作られます。別の場所に置くときは **ほかの場所に作る…** を押します（UniDekK 0.4.4 までは、毎回 **作る場所を選ぶ…** で選びます）。
 3. 表示する名前のフォルダができ（同じ名前があれば「名前 (2)」）、その中に 5 つのファイルと `README.txt` ができます。ファイルは、そのまま検査に通る仮の内容です。
 
 ### ID について
 
-アプリは `metadata.json` の `id` だけで設定を見分けます。保存したデッキのカードも、この ID で設定とつながります。
+アプリは `metadata.json` の `id` だけでプラグインを見分けます。保存したデッキのカードも、この ID でプラグインとつながります。
 
-- ひな形を作ると、UUID が 1 つ生成されて `id` に入ります。**`id` を変えると、別の設定として扱われます。** 保存済みのデッキは元の `id` の設定とつながったままなので、版を上げても同じ `id` を使ってください。
-- ほかの設定を写して作るときは、`id` を必ず新しい UUID に替えてください。同じ `id` の設定は、同じ取得元とみなされます。アプリで新しいひな形を作り、その `id` を使うのが確実です。
+- テンプレートを作ると、UUID が 1 つ生成されて `id` に入ります。**`id` を変えると、別のプラグインとして扱われます。** 保存済みのデッキは元の `id` のプラグインとつながったままなので、バージョンを上げても同じ `id` を使ってください。
+- ほかのプラグインを写して作るときは、`id` を必ず新しい UUID に替えてください。同じ `id` のプラグインは、同じ取得元とみなされます。アプリで新しいテンプレートを作り、その `id` を使うのが確実です。
 - `id` に使える文字は、小文字の英数字・`-`・`_` です。
 
 ## 3. 確かめながら直す
 
 1. `scraping.json` を取得元に合わせて書き換えます（4 章以降）。
-2. **カードゲームの追加と管理… → フォルダから取り込む → フォルダを選ぶ…** で、5 つの設定ファイルが入ったフォルダを選びます。
+2. **プラグインの追加と管理… → フォルダから追加 → フォルダを選ぶ…** で、プラグインの 5 つのファイルが入ったフォルダを選びます。
    - 問題があると、`scraping.json の search.resultParser.listSelector: …` のように、ファイル名と項目の場所が出ます（最大 5 件）。
-   - 通ると、取得先の確認が出ます。追加すると検索できるようになります。
-3. 検索とカードの詳細を試します。直したら、同じフォルダをもう一度取り込みます。手元から取り込むときは、版を上げずに何度でも入れ替えられます。
+   - 通ると、取得元の確認が出ます。追加すると検索できるようになります。
+3. 検索とカードの詳細を試します。直したら、同じフォルダをもう一度追加します。手元から追加するときは、バージョンを上げずに何度でも入れ替えられます。
 
-取り込むと、5 ファイルの内容がアプリの保存先に写ります。元のフォルダは動きません。ファイルを直しただけではアプリに反映されないので、直すたびに取り込み直してください。アプリから 5 ファイルに戻す機能は無いので、元のフォルダは残しておいてください。
+追加すると、5 ファイルの内容がアプリの保存先に写ります。元のフォルダは動きません。ファイルを直しただけではアプリに反映されないので、直すたびに追加し直してください。アプリから 5 ファイルに戻す機能は無いので、元のフォルダは残しておいてください。
 
 注意:
 
-- 同じ `id` のまま `identity`（5.1 節）を変えた設定は、取り込めません。保存済みのデッキが別のカードを指すようになるためです。設定を削除してから取り込み直しても同じです。変えるときは、新しい `id` の別の設定として作ります。
+- 同じ `id` のまま `identity`（5.1 節）を変えたプラグインは、追加できません。保存済みのデッキが別のカードを指すようになるためです。プラグインを削除してから追加し直しても同じです。変えるときは、新しい `id` の別のプラグインとして作ります。
 - 形の誤り（項目の不足や型の違い）があると、ファイルどうしの参照の検査まで進みません。直すと、次の問題が出ることがあります。
 
 ### 3.1 エディタで確かめる（JSON Schema）
 
-[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `schemas/v2/` に、5 ファイルの JSON Schema があります。エディタに指定すると、項目の候補と説明が出て、書き間違いや不足をその場で見つけられます。
+[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `schemas/v3/` に、5 ファイルの JSON Schema があります。エディタに指定すると、項目の候補と説明が出て、書き間違いや不足をその場で見つけられます。
 
-VS Code では、設定のフォルダに `.vscode/settings.json` を作ります。
+VS Code では、プラグインのフォルダに `.vscode/settings.json` を作ります。
 
 ```json
 {
   "json.schemas": [
-    { "fileMatch": ["metadata.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/metadata.schema.json" },
-    { "fileMatch": ["scraping.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/scraping.schema.json" },
-    { "fileMatch": ["search-form.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/search-form.schema.json" },
-    { "fileMatch": ["card-editor.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/card-editor.schema.json" },
-    { "fileMatch": ["deck-rules.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v2/deck-rules.schema.json" }
+    { "fileMatch": ["metadata.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v3/metadata.schema.json" },
+    { "fileMatch": ["scraping.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v3/scraping.schema.json" },
+    { "fileMatch": ["search-form.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v3/search-form.schema.json" },
+    { "fileMatch": ["card-editor.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v3/card-editor.schema.json" },
+    { "fileMatch": ["deck-rules.json"], "url": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/schemas/v3/deck-rules.schema.json" }
   ]
 }
 ```
 
-- 設定のファイルの中に `$schema` は書けません（知らない項目としてエラーになります）。
-- `schemas/v2/` は、`configSchemaVersion` が `2` の設定に使います。`1` の設定では、`metadata.json` がエラーになります。
-- JSON Schema で分かるのは、項目の名前と型だけです。項目どうし・ファイルどうしの参照や、9 章の制限は、3.3 節の道具か、アプリへの取り込みで確かめてください。
+- プラグインのファイルの中に `$schema` は書けません（知らない項目としてエラーになります）。
+- `schemas/v3/` は、`configSchemaVersion` が `3` のプラグインに使います。`2` のプラグインには `schemas/v2/` を使います。番号が違うと、`metadata.json` がエラーになります。
+- JSON Schema で分かるのは、項目の名前と型だけです。項目どうし・ファイルどうしの参照や、9 章の制限は、3.3 節の道具か、アプリへの追加で確かめてください。
 
 ### 3.2 うまく動かないとき
 
 まず、アプリの診断で調べます（UniDekK 0.4.6 から）。実際に検索を 1 回と、出てきたカード 1 枚の詳細を試し、どこで止まったかを出します。
 
-- **カードゲームの追加と管理…** で、使用中の設定の **診断…** を押します。取り込む前の設定は、「フォルダから取り込む」の **取り込まずに診断…** でフォルダを選びます。
+- **プラグインの追加と管理…** で、使用中のプラグインの **診断…** を押します。追加する前のプラグインは、「フォルダから追加」の **追加せずに診断…** でフォルダを選びます。
 - 検索の画面で、検索が失敗したとき・カードが出ないとき・警告が出たときは、結果の欄の **原因を調べる…** からも開けます（UniDekK 0.4.7 から）。最後に検索した条件が入った状態で始まります。
 - 検索の条件を入れて **調べる** を押すと、送った URL と条件、`pageSelector`・`listSelector` に一致した数、項目ごとに取れた枚数、除いたカードと理由、詳細の項目、画像の URL の形が出ます。
 - ファイルを直したら **もう一度調べる** を押します。フォルダを診断しているときは、ファイルを読み直して同じ条件で調べます。
-- **結果をコピー…** で、結果を文（Markdown）でコピーできます。AI エージェントに渡すときに使えます。設定に書いた固定の値とヘッダーの値は伏せますが、取得元の応答の一部が入るので、共有する前に中身を確かめてください。
+- **結果をコピー…** で、結果を文（Markdown）でコピーできます。AI エージェントに渡すときに使えます。プラグインに書いた固定の値とヘッダーの値は伏せますが、取得元の応答の一部が入るので、共有する前に中身を確かめてください。
 
 画像は取得せず、URL の形だけを見ます。前に取得した応答は使わないので、調べるたびに取得元へ最大 2 回の要求を送ります。
 
@@ -146,7 +160,7 @@ VS Code では、設定のフォルダに `.vscode/settings.json` を作りま�
 
 | 症状 | 確かめること |
 | --- | --- |
-| 「存在しません」と出て取り込めない | 参照の先の名前（8.4 節の表） |
+| 「存在しません」と出て追加できない | 参照の先の名前（8.4 節の表） |
 | 知らない項目があると出る | 項目の名前と、書く場所（入れ子の深さ）。`pagination` は `search` の中に書く |
 | 検索すると、取得元の応答が想定と違うと出る | HTML 方式は `pageSelector`、JSON 方式は `listPath` の先が配列か |
 | 件数は出るのに、カードが出ない | HTML 方式は `listSelector`、`detailUrl` と `thumbnailUrl` が取れているか |
@@ -154,22 +168,22 @@ VS Code では、設定のフォルダに `.vscode/settings.json` を作りま�
 | 画像が出ない | 画像の URL が `http(s)://` の絶対 URL になっているか（6.3 節の `resolveUrl`） |
 | 2 ページ目へ進めない | `totalCount`（`totalPath`）と `pageSize` |
 | 詳細だけ読めない | `detailUrl` が `baseUrl` と同じ origin か、詳細の `name` が取れているか |
-| 直した設定で同じ結果が出る | 応答は使い回される（既定は 5 分）。診断で調べるか、アプリを起動し直す |
+| 直したプラグインで同じ結果が出る | 応答は使い回される（既定は 5 分）。診断で調べるか、アプリを起動し直す |
 
 ### 3.3 アプリの外で検査する
 
-[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `tools/validate.mjs` で、アプリに取り込む前に 5 ファイルを検査できます。アプリの取り込みと同じ処理なので、項目の名前と型だけでなく、ファイルどうしの名前の対応（8.4 節）と、安全のための制限（9 章）も分かります。Node.js 20 以降が必要です。ファイル 1 つで動くので、設定のフォルダの外に置いて使います。
+[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `tools/validate.mjs` で、アプリに追加する前に 5 ファイルを検査できます。アプリへの追加と同じ処理なので、項目の名前と型だけでなく、ファイルどうしの名前の対応（8.4 節）と、安全のための制限（9 章）も分かります。Node.js 20 以降が必要です。ファイル 1 つで動くので、プラグインのフォルダの外に置いて使います。
 
 ```bash
 node validate.mjs ./my-cards
 ```
 
 - 問題があると、`scraping.json の api.searchPath: …` のように場所と理由を全部出し、終了コードを 1 にします。
-- 取り込めるけれど思ったとおりに動かない設定には、**警告**を出します（UniDekK 0.4.9 の道具から）。警告だけなら終了コードは 0 です。`--strict` を付けると、警告があるときも 1 にします。
+- 追加できるけれど思ったとおりに動かないプラグインには、**警告**を出します（UniDekK 0.4.9 の道具から）。警告だけなら終了コードは 0 です。`--strict` を付けると、警告があるときも 1 にします。
 - `--json` を付けると、結果を JSON で出します。`results` の 1 件ずつに `errors` と `warnings` があり、どちらも `file`（ファイル名）・`path`（項目の場所）・`message` を持ちます。場所が決まらない問題には `file` や `path` が付きません。
 - 形の誤り（項目の不足や型の違い）を直すと、参照の誤りが続けて見つかることがあります。通るまで繰り返してください。
 - 通信はしません。取得元から実際に読めるかは、アプリの診断（3.2 節）で確かめます。
-- 道具は、対応するアプリの版に合わせて新しくなります。検査の終わりに版が出るので、古いときは取り直してください。
+- 道具は、対応するアプリのバージョンに合わせて新しくなります。検査の終わりにバージョンが出るので、古いときは取り直してください。
 
 警告の種類（`code` は `--json` の結果に入ります。同じ警告は、アプリの診断の画面にも出ます）:
 
@@ -199,9 +213,9 @@ node validate.mjs ./my-cards
 | `id` | 2 章を参照 |
 | `name` | 画面に出す名前 |
 | `description` | 説明（省略可） |
-| `notice` | 注意書き（省略可。2000 文字まで）。「カードゲームの追加と管理」の画面の「使用中の設定」と、追加するときの確認の画面に出る。提供元の表示や、権利者が求める文を書く。文字だけで、改行はそのまま出る。UniDekK 0.3.0 から |
-| `configSchemaVersion` | 5 ファイルの形式の番号。今は `2`（`notice` を足した）。`1` の設定もそのまま読める。アプリより新しい番号は読めない |
-| `version` | この設定の版（`0.1.0` の形）。公開した後に中身を変えたら上げる。手元で使うだけなら別の形でも取り込めるが、カタログを作る道具（10 章）は `0.1.0` の形だけを受け付ける |
+| `notice` | 注意書き（省略可。2000 文字まで）。「プラグインの追加と管理」の画面の「使用中のプラグイン」と、追加するときの確認の画面に出る。提供元の表示や、権利者が求める文を書く。文字だけで、改行はそのまま出る。UniDekK 0.3.0 から |
+| `configSchemaVersion` | 5 ファイルの形式の番号。今は `3`（JSON 方式の書き方を広げた。UniDekK 0.5.0 から）。`2`（`notice` を足した。0.3.0 から）と `1` のプラグインもそのまま読める。アプリより新しい番号は読めない。形式 3 の書き方を使わないなら `2` のままにすると、古いアプリでも使える |
+| `version` | このプラグインのバージョン（`0.1.0` の形）。公開した後に中身を変えたら上げる。手元で使うだけなら別の形でも追加できるが、カタログを作る道具（10 章）は `0.1.0` の形だけを受け付ける |
 
 ## 5. scraping.json（共通の項目）
 
@@ -452,13 +466,38 @@ JSON 方式は、版の一覧を返す URL を取得元の応答から読みま�
 
 ## 7. scraping.json（JSON 方式）
 
-JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目は、`searchPath` から `detailFields` まで**すべて必要です**。取得元の応答に無いものは、省略せずに、応答に無い名前（例: `"warnings"`）を書いておきます。
+JSON 方式は `api` の中に書きます。必ず書くのは次の 7 つで、ほかは取得元に合わせて足します。
 
-値の場所は**パス**で書きます。
+`searchPath`・`response.listPath`・`cardIdPath`・`cardFields`・`detail.idPath`・`detail.namePath`・`detailFields`
+
+形式 2 では、7.1〜7.3 節の例にある項目が**すべて必要です**。取得元の応答に無いものは、応答に無い名前（例: `"warnings"`）を書いておきます。
+
+検索式を 1 つの引数で送る API は 7.1 節、条件ごとに引数が分かれている API は 7.6 節から読んでください。
+
+### 値の場所（パス）
 
 - `.` で区切ってたどります（例: `prices.usd`）。配列は番号で指します（例: `images.0.url`）。
 - `|` で区切ると、最初に値があるものを使います（例: `image_uris.normal|card_faces.0.image_uris.normal`）。
-- 値をつないだり、URL を組み立てたりはできません。名前に `.` や `|` を含む項目も指せません。
+- 名前に `.` や `|` を含む項目は指せません。
+
+### URL の組み立て（形式 3）
+
+`cardFields` と `detailFields` の値には、パスの代わりに `{ "url": "…" }` を書けます。
+
+```json
+"cardFields": {
+  "name": "name",
+  "detailUrl": { "url": "cards/{id}" },
+  "thumbnailUrl": { "url": "{image}/low.webp" }
+}
+```
+
+`baseUrl` が `https://cards.example/api/`、1 件が `{ "id": "a/1", "image": "https://img.example/a1" }` のとき、詳細は `https://cards.example/api/cards/a%2F1`、画像は `https://img.example/a1/low.webp` になります。
+
+- `{…}` の中はパスです。文字列と数値を使えます。
+- できた URL は `baseUrl` から解決します。
+- 値は URL の 1 区切りとして変換します（`/` は `%2F`）。先頭の `{…}` だけは、URL の始まりとみなしてそのまま入れます。
+- 値が 1 つでも無いか空なら、その項目は無いものとします。画像の無いカードで、壊れた URL を作りません。
 
 ### 7.1 検索の要求
 
@@ -486,9 +525,17 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 - `query.syntax`: 取得元の検索式の書き方。空白を含む値は `quote` で囲みます。
 - `query.syntax` の項目はすべて必要で、空の文字は書けません。使わないものは、上の例のままにします。
 - `query.skipEmpty`: `true` なら、検索式が空のときは送らずに 0 件にします。`requestFields` だけで検索する取得元では `false` にします。
-- `query.param` は、検索式が空でも送ります（`q=`）。送らないようにはできません。
+- `query.param` は、検索式が空でも送ります（`q=`）。検索式を使わない API では、`query` ごと省略します（形式 3。7.6 節）。
 - `pagination.firstPage`: 取得元の最初のページの番号（0 か 1 など）。アプリは 1 から数え、送るときに直します。
-- `pageSize`: 1 ページの件数。ページ数の計算に使います。
+- `pageSize`: 1 ページの件数。ページ数の計算に使います。取得元が返す件数と合わせてください。
+
+ページの送り方は、取得元に合わせて選びます。
+
+| `pagination` | 送る値（1 ページ 20 件の 3 ページ目） |
+| --- | --- |
+| `{ "param": "page", "firstPage": 1 }` | `page=3` |
+| `{ "param": "offset", "firstOffset": 0 }`（形式 3） | `offset=40` |
+| 書かない（形式 3） | 送らない。ページは 1 つだけになり、`pageSize` も要らない |
 
 `queryFields` は、検索欄の項目ごとの条件の作り方です。キーは検索欄の項目名です。
 
@@ -524,7 +571,7 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 | 項目 | 内容 |
 | --- | --- |
 | `requestParams` | 常に付ける引数（例: 並び順） |
-| `requestFields` | 検索欄の項目の値を、別の引数として付ける。`values` で値を置き換えられる（書いていない値は送らない）。検索式の無い API では、これだけで条件を送る（7.6 節） |
+| `requestFields` | 検索欄の項目の値を、別の引数として付ける。`values` で値を置き換えられる（書いていない値は送らない）。`join`・`format`・`append` もある。検索式の無い API では、これだけで条件を送る（7.6 節） |
 | `fixedQuery` | 常に検索式に足す条件 |
 | `headers` | 送るヘッダー（9 章の制限あり） |
 
@@ -548,15 +595,19 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 | 項目 | 内容 |
 | --- | --- |
-| `listPath` | カードの配列。**配列が無い応答はエラーにします**（0 件は空の配列） |
-| `totalPath` | 全体の件数。無ければその応答の件数 |
-| `hasMorePath` | 続きがあるか（別の版の一覧で使う） |
+| `listPath` | カードの配列。**配列が無い応答はエラーにします**（0 件は空の配列）。応答の全体が配列なら `"$"`（形式 3。選択肢の `listPath` も同じ） |
+| `totalPath` | 全体の件数。応答に無ければ省略する（形式 3。下の説明） |
+| `hasMorePath` | 続きがあるか（`true` か `false`）。別の版の一覧と、`totalPath` を省略した検索で使う |
 | `warningsPath` | 取得元からの警告の文字列の配列。画面に出す |
 | `error` | `path` の値が `equals` と同じ応答はエラーとみなし、`messagePath` の文を出す（UniDekK 0.4.7 までは、検索では 0 件になり、文は出ない） |
 | `httpErrors.emptyStatuses` | 0 件として扱う HTTP の状態（例: 検索結果 0 件を 404 で返す API） |
 | `httpErrors.invalidQuery` | 検索式の誤りを返す状態と、その文の場所 |
 | `cardIdPath` | 1 件の中の、カードの ID の場所 |
 | `cardFields` | 検索結果の項目名 → 1 件の中のパス。`name`・`thumbnailUrl`・`detailUrl` を書く |
+
+形式 3 では、`totalPath`・`hasMorePath`・`warningsPath`・`error`・`httpErrors`（中の `emptyStatuses`・`invalidQuery` も）を省略できます。省略すると、その仕組みは無いものとします。
+
+**全体の件数が応答に無いとき**は、`totalPath` を省略します。受け取った件数が `pageSize` 以上なら次のページがあるとみなし、件数を「40 件以上」のように出します。`hasMorePath` があれば、その値で決めます。形式 2 のように「応答に無い名前」を `totalPath` に書くと、2 ページ目へ進めません。
 
 ### 7.3 カードの詳細
 
@@ -566,7 +617,7 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 ```
 
 - 詳細は、検索結果の `detailUrl` の URL から JSON を読みます。
-- `facesPath` に面の配列があれば、面ごとに `detailFields` を読みます。無ければ、カード全体を 1 面とします。
+- `facesPath` に面の配列があれば、面ごとに `detailFields` を読みます。無ければ、カード全体を 1 面とします。両面のカードが無い取得元では省略できます（形式 3）。
 - 面に値が無い項目は、カード全体から読みます。`$card.` で始めると、常にカード全体から読みます。
 - 名前（`namePath`）が空の応答は、詳細として受け付けません。
 
@@ -584,7 +635,7 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 ### 7.5 入力と、送る検索式の例
 
-`sources/example-json/` の見本で、検索欄の入力から送られる引数です。`page` は、どの検索でも付きます。
+`sources/example-json/` のサンプルで、検索欄の入力から送られる引数です。`page` は、どの検索でも付きます。
 
 | 入力 | `q`（検索式） | 使っている書き方 |
 | --- | --- | --- |
@@ -599,59 +650,54 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 並び順は、検索式ではなく別の引数で送ります（`requestFields`）。「コストの小さい順」なら `sort=cost_asc` です。
 
-自分の設定でも、同じ表を作ってからブラウザで URL を開くと、アプリに取り込む前に検索式を確かめられます。
+自分のプラグインでも、同じ表を作ってからブラウザで URL を開くと、アプリに追加する前に検索式を確かめられます。
 
 ### 7.6 検索式の無い API（引数が分かれているもの）
 
-`/cards?name=竜&type=creature&page=1` のように、条件ごとに引数が分かれている API の書き方です。`api` の中の、検索の要求に関わる部分だけを示します。
+`/cards?name=竜&type=creature|tool&page=1` のように、条件ごとに引数が分かれている API の書き方です（形式 3）。`query`・`queryFields`・`fixedQuery` を書かず、`requestFields` で条件を送ります。`api` の中の、検索の要求に関わる部分だけを示します。
 
 ```json
 "searchPath": "cards",
-"query": {
-  "param": "q",
-  "skipEmpty": false,
-  "syntax": {
-    "conditionJoin": " ", "and": " AND ", "or": " OR ",
-    "groupStart": "(", "groupEnd": ")",
-    "quote": "\"", "escapedQuote": "\\\"",
-    "defaultComparator": ":"
-  }
-},
-"queryFields": {},
+"requestParams": { "limit": "20" },
 "requestFields": {
   "keyword": { "param": "name" },
-  "cardType": { "param": "type", "values": { "生き物": "creature", "道具": "tool" } },
-  "cost_lower": { "param": "min_cost" },
-  "cost_upper": { "param": "max_cost" },
+  "cardType": { "param": "type", "join": "|", "values": { "生き物": "creature", "道具": "tool" } },
+  "cost_lower": { "param": "cost", "format": "gte:{value}", "append": true },
+  "cost_upper": { "param": "cost", "format": "lte:{value}", "append": true },
   "doubleFaced": { "param": "double", "values": { "true": "1" } }
 },
-"pagination": { "param": "page", "firstPage": 1 }
+"pagination": { "param": "page", "firstPage": 1 },
+"pageSize": 20
 ```
-
-- `queryFields` は省略できないので、空の `{}` を書きます。`query` と `syntax` も必要です。使わなくても、上の例のまま書きます。
-- `skipEmpty` は必ず `false` にします。`true` だと、検索式がいつも空なので、検索しても送りません。
-- `query.param` の引数は、空のまま必ず付きます（`q=`）。取得元が使っていない名前にします。**知らない引数や空の引数を断る API には、今は対応できません。** ブラウザで `q=` を付けた URL を開くと、先に確かめられます。
-- `requestFields` の `param` に、`query.param` やページの引数と同じ名前は使えません。
-- 同じ引数を 2 か所に書くと、1 つだけ送ります。`requestParams` より `requestFields`、`requestFields` の中では後に書いた項目が優先です。空の入力は、先の値を消しません。HTML 方式の `params` では、同じ名前の引数を両方とも送ります。
 
 | 入力 | 送る引数 |
 | --- | --- |
-| 何も入れない | `q=` |
-| カード名「竜」 | `name=竜&q=` |
-| 種類「生き物」 | `type=creature&q=` |
-| コスト 2〜5 | `min_cost=2&max_cost=5&q=` |
-| 両面のカードだけ | `double=1&q=` |
+| 何も入れない | `limit=20` |
+| カード名「竜」 | `limit=20&name=竜` |
+| 種類「生き物」「道具」 | `limit=20&type=creature\|tool` |
+| コスト 2〜5 | `limit=20&cost=gte:2&cost=lte:5` |
+| 両面のカードだけ | `limit=20&double=1` |
 
-（`page` は、どの検索でも付きます。実際は URL の形に変換されます。）
+（最後に `page` が付きます。実際は URL の形に変換されます。）
 
-送れる値:
+`requestFields` の項目:
 
+| 項目 | 内容 |
+| --- | --- |
+| `param` | 送る引数の名前。`query.param` やページの引数と同じ名前は使えない |
+| `values` | 値の置き換え。書いていない値は送らない |
+| `join` | 複数選択の値をつなぐ文字（形式 3）。**書かないと、複数選択の値は送れない** |
+| `format` | 値の前後に足す文字（形式 3）。`{value}` を 1 回だけ書く |
+| `append` | `true` なら、同じ引数を上書きせずに足す（形式 3） |
+
+- `values`、`join`、`format` の順に働きます。`format` は、つないだ後の全体に 1 回だけかかります。
 - 文字の値は、そのまま送ります。空なら引数を付けません。
-- `values` を書くと、書いてある値だけを置き換えて送ります。書いていない値は送りません。
 - チェックボックスは、`values` に `"true"`（必要なら `"false"` も）を書いたときだけ送ります。
-- 複数選択（`checkboxList` など）の値は送れません。1 つだけ選ぶ `dropdown` にします。
+- 同じ引数を 2 か所に書くと、後に書いた項目の値だけを送ります（`requestParams` より `requestFields` が後）。両方を送るには、後の項目に `append` を書きます。HTML 方式の `params` では、書かなくても両方を送ります。
 
-## 8. 画面の設定
+形式 2 では `query` を省略できず、空の `q=` が必ず付きます。知らない引数や空の引数を断る API には、形式 3 を使ってください。
+
+## 8. 画面の書き方
 
 ### 8.1 search-form.json
 
@@ -673,9 +719,9 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 }
 ```
 
-- 項目の `name` は、`scraping.json` の入力（HTML 方式は `search.params` のキー、JSON 方式は `api.queryFields`・`api.requestFields` のキー）と、ふつうは同じ名前にします。対応の無い名前は、取り込むときの検査でエラーになります。例外と正確な条件は 8.4 節にあります。
+- 項目の `name` は、`scraping.json` の入力（HTML 方式は `search.params` のキー、JSON 方式は `api.queryFields`・`api.requestFields` のキー）と、ふつうは同じ名前にします。対応の無い名前は、追加するときの検査でエラーになります。例外と正確な条件は 8.4 節にあります。
 - `type` に使える部品: `textInput`・`checkbox`・`checkboxWithLabel`・`checkboxList`・`dropdown`・`toggleButton`・`rangeInput`・`searchableSelect`・`submitButton`。
-- 選択肢は `options`（`[{ "value": "…", "label": "…" }]`）に書くか、`optionsSource` で 5.2 節の取得元の名前を指します。`searchableSelect` には `optionsSource` が必要です。
+- 選択肢は `options`（`[{ "value": "…", "label": "…" }]`）に書くか、`optionsSource` で 5.2 節の宣言の名前を指します。`searchableSelect` には `optionsSource` が必要です。
 - `rangeInput` の名前を `costRange` にすると、`cost_lower` と `cost_upper` の 2 つの入力になります。`scraping.json` には、この 2 つの名前を書きます。`defaultValues` も同じです。
 - `defaultValues`: 検索欄の初めの値。複数選択は `[]`、チェックボックスは `false` にします。
 - `layout` の `tagName` には `div`・`span`・`label`・`h2`・`section`・`collapsible` などが使えます。`section` は `layout` の直下に置き、検索条件の区切りになります。
@@ -703,17 +749,17 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 ### 8.3 deck-rules.json
 
-デッキの統計と構築の決まりです。最初は空のままで構いません。
+デッキの統計と構築ルールです。最初は空のままで構いません。
 
 ```json
 { "attributes": {}, "stats": [] }
 ```
 
-統計・枚数の決まり・テキストの読み書き・印刷用 PDF の書き方は、[deck-rules.json の書き方](DECK-RULES.md)にあります。
+統計・枚数のルール・テキストの読み書き・印刷用 PDF の書き方は、[deck-rules.json の書き方](DECK-RULES.md)にあります。
 
 ### 8.4 名前の対応の検査
 
-取り込むときと、3.3 節の道具で、ファイルどうしの名前がそろっているかを調べます。ここでいう**検索の入力**は、次の名前です。
+追加するときと、3.3 節の道具で、ファイルどうしの名前がそろっているかを調べます。ここでいう**検索の入力**は、次の名前です。
 
 - HTML 方式: `search.params` のキーと、`condition.field`。`value` を書いたキーは、検索欄に無くてもかまいません。`pagenum` はアプリが入れるので、検索欄に書きません。
 - JSON 方式: `api.queryFields` のキー、その `modeField`、`api.requestFields` のキー。
@@ -735,21 +781,21 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 ## 9. 安全のための制限
 
-設定は他人に配れるので、アプリは次のものを受け付けません。
+プラグインは他人に配れるので、アプリは次のものを受け付けません。
 
 - `baseUrl` と違う origin への検索・詳細・選択肢の取得。転送（リダイレクト）の先が違う origin のときも同じです。
 - 許可したもの以外のヘッダー。送れるのは `Accept`・`Accept-Language`・`Content-Type`・`User-Agent`・`Referer`・`Origin` です。
-- `User-Agent` は書いても使われません。UniDekK 0.3.0 から、アプリが `UniDekK/<版> (+https://github.com/r6820/UniDekK-app)` を名乗ります。
+- `User-Agent` は書いても使われません。UniDekK 0.3.0 から、アプリが `UniDekK/<バージョン> (+https://github.com/r6820/UniDekK-app)` を名乗ります。
 - 256 文字を超える正規表現。後方参照・先読み・後読み、入れ子の繰り返しを含む正規表現。
 - 検索欄の `on…` で始まる属性や、`href`・`src`・`style`・`action` などの属性。
-- 合計 8 MB を超える設定。
-- `https://` でない取得元、公開 IP でない取得元。取り込むときは、URL の形と、URL に直接書いた IP を確かめます。ホスト名の先の IP は、通信するときに確かめます。自分の PC で動かしたサーバー（`localhost`）は、取得元にできません。
+- 合計 8 MB を超えるプラグイン。
+- `https://` でない取得元、公開 IP でない取得元。追加するときは、URL の形と、URL に直接書いた IP を確かめます。ホスト名の先の IP は、通信するときに確かめます。自分の PC で動かしたサーバー（`localhost`）は、取得元にできません。
 
 画像は `baseUrl` と違う origin からも取得できますが、公開 IP のサーバーに限ります。
 
 ## 10. 公開する
 
-カタログに載せると、ほかの人が UniDekK から設定を追加・更新できます。GitHub のリポジトリなど、`https://` で読める場所に置きます。
+カタログに載せると、ほかの人が UniDekK からプラグインを追加・更新できます。GitHub のリポジトリなど、`https://` で読める場所に置きます。
 
 ```text
 catalog.json
@@ -760,13 +806,13 @@ sources/
       metadata.json  scraping.json  search-form.json  card-editor.json  deck-rules.json
 ```
 
-`catalog.json`（利用者が登録する URL）:
+`catalog.json`（利用者が追加する URL）:
 
 ```json
 {
   "schemaVersion": 1,
   "id": "my-catalog",
-  "name": "私の設定集",
+  "name": "私のプラグイン集",
   "sources": [
     { "id": "<metadata.json の id>", "name": "自作のカードゲーム", "versionsUrl": "sources/my-cards/versions.json" }
   ]
@@ -785,7 +831,7 @@ sources/
       "configSchemaVersion": 2,
       "directory": "0.1.0/",
       "sha256": { "metadata.json": "…", "scraping.json": "…", "search-form.json": "…", "card-editor.json": "…", "deck-rules.json": "…" },
-      "releaseNotes": "最初の版"
+      "releaseNotes": "最初のバージョン"
     }
   ]
 }
@@ -793,26 +839,26 @@ sources/
 
 - `versionsUrl` は `catalog.json` から、`directory` は `versions.json` からの相対パスです。フォルダの名前は `id` と違っていて構いません。
 - `sha256` は 5 ファイルそれぞれの SHA-256（16 進の小文字）です。PowerShell なら `(Get-FileHash scraping.json).Hash.ToLower()` で求められます。
-- **公開した版の中身は変えないでください。** 一度その版を見たアプリは、中身が変わると受け付けません。直すときは `version` を上げた新しいフォルダを足します。
-- 問題のある版は、消さずに `"withdrawn": "理由"` を書いて取り下げます。新しく選べなくなり、使っている人には知らせが出ます。
-- 公開の前に、手元からの取り込みで検査に通ることを確かめてください。
+- **公開したバージョンの中身は変えないでください。** 一度そのバージョンを見たアプリは、中身が変わると受け付けません。直すときは `version` を上げた新しいフォルダを足します。
+- 問題のあるバージョンは、消さずに `"withdrawn": "理由"` を書いて取り下げます。新しく選べなくなり、使っている人には知らせが出ます。
+- 公開の前に、手元からの追加で検査に通ることを確かめてください。
 
 ### 10.1 カタログを作る道具
 
 [UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `tools/catalog.mjs` で、上のファイルを作れます。Node.js 20 以降が必要です。ファイル 1 つで動くので、自分のリポジトリに写して使います。
 
 ```bash
-node catalog.mjs init my-catalog 私の設定集              # 最初の 1 回。catalog.json と .gitattributes を作る
-node catalog.mjs add ./my-cards --notes 最初の版         # 設定のフォルダを、新しい版として足す
-node catalog.mjs check                                   # 一覧・版・ハッシュが合っているかを確かめる
-node catalog.mjs check --since origin/main               # 公開した版を変えていないかも確かめる
+node catalog.mjs init my-catalog 私のプラグイン集              # 最初の 1 回。catalog.json と .gitattributes を作る
+node catalog.mjs add ./my-cards --notes 最初のバージョン         # プラグインのフォルダを、新しいバージョンとして足す
+node catalog.mjs check                                   # 一覧・バージョン・ハッシュが合っているかを確かめる
+node catalog.mjs check --since origin/main               # 公開したバージョンを変えていないかも確かめる
 ```
 
 - `add` は、`metadata.json` の `version` のフォルダを作って 5 ファイルを写し、ハッシュを計算して、2 つの一覧を直します。元のフォルダは変えません。
-- 設定を直したら、`version` を上げてからもう一度 `add` します。同じ版や古い版、`identity` を変えた設定は足せません。
-- カタログの中のフォルダの名前は、設定のフォルダの名前になります。半角の英数字でないときは、`--folder my-cards` で決めます。
-- `check --since` には、公開済みの内容を指すコミットかブランチを書きます。そのときのカタログにあった設定と版を、設定の `id` で今のものと比べ、消えたものと中身が変わったものを知らせます。設定をやめるときは、カタログから消さずに、版に `withdrawn` を書きます。
+- プラグインを直したら、`version` を上げてからもう一度 `add` します。同じバージョンや古いバージョン、`identity` を変えたプラグインは足せません。
+- カタログの中のフォルダの名前は、プラグインのフォルダの名前になります。半角の英数字でないときは、`--folder my-cards` で決めます。
+- `check --since` には、公開済みの内容を指すコミットかブランチを書きます。そのときのカタログにあったプラグインとバージョンを、プラグインの `id` で今のものと比べ、消えたものと中身が変わったものを知らせます。プラグインをやめるときは、カタログから消さずに、バージョンに `withdrawn` を書きます。
 - 改行コードが変わるとハッシュが合わなくなります。`add` は LF にそろえて写し、`init` は Git に変換させない `.gitattributes` を作ります。
-- 5 ファイルの中身の検査はしません。`add` の前に `validate.mjs`（3.3 節）で検査し、アプリに取り込んで確かめてください。
+- 5 ファイルの中身の検査はしません。`add` の前に `validate.mjs`（3.3 節）で検査し、アプリに追加して確かめてください。
 
 例として、[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `sample-catalog.json` と `sources/` があります。

@@ -21,6 +21,12 @@
       "name": "JSON 方式の見本（架空）",
       "description": "JSON の API から読む設定の書き方の見本",
       "versionsUrl": "sources/example-json/versions.json"
+    },
+    {
+      "id": "example-json-params",
+      "name": "JSON 方式のサンプル：検索式の無い API（架空）",
+      "description": "条件ごとに引数が分かれた API から読むプラグインの書き方のサンプル",
+      "versionsUrl": "sources/example-json-params/versions.json"
     }
   ]
 }

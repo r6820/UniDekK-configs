@@ -1,0 +1,120 @@
+{
+  "defaultValues": {
+    "keyword": "",
+    "cardType": [],
+    "set": [],
+    "cost_lower": "",
+    "cost_upper": "",
+    "doubleFaced": false
+  },
+  "fields": {
+    "keyword": {
+      "type": "textInput",
+      "name": "keyword",
+      "placeholder": "カード名",
+      "className": "search-input"
+    },
+    "submitButton": {
+      "type": "submitButton",
+      "id": "submitButton",
+      "label": "検索",
+      "controller": false,
+      "className": "search-submit-button"
+    },
+    "cardType": {
+      "type": "checkboxList",
+      "name": "cardType",
+      "options": [
+        {
+          "value": "生き物",
+          "label": "生き物"
+        },
+        {
+          "value": "道具",
+          "label": "道具"
+        },
+        {
+          "value": "エクストラ",
+          "label": "エクストラ"
+        }
+      ]
+    },
+    "set": {
+      "type": "searchableSelect",
+      "name": "set",
+      "label": "セット",
+      "optionsSource": "sets",
+      "multiple": true
+    },
+    "costRange": {
+      "type": "rangeInput",
+      "name": "costRange",
+      "placeholderFrom": "最小",
+      "placeholderTo": "最大"
+    },
+    "doubleFaced": {
+      "type": "checkboxWithLabel",
+      "name": "doubleFaced",
+      "label": "両面のカードだけ"
+    }
+  },
+  "layout": [
+    {
+      "tagName": "div",
+      "className": "search-keyword-row",
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "keyword"
+        },
+        {
+          "tagName": "field",
+          "fieldRef": "submitButton"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "種類",
+      "props": {
+        "defaultOpen": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "cardType"
+        },
+        {
+          "tagName": "field",
+          "fieldRef": "doubleFaced"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "セット",
+      "props": {
+        "defaultOpen": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "set"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "コスト",
+      "props": {
+        "defaultOpen": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "costRange"
+        }
+      ]
+    }
+  ]
+}

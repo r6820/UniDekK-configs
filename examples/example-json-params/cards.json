@@ -1,0 +1,17 @@
+[
+  {
+    "id": "001",
+    "name": "星のかけら",
+    "image": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-001"
+  },
+  {
+    "id": "002",
+    "name": "赤い竜",
+    "image": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-002"
+  },
+  {
+    "id": "003",
+    "name": "昼の狼 / 夜の狼",
+    "image": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-front"
+  }
+]

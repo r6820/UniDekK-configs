@@ -1,0 +1,19 @@
+{
+  "labels": {
+    "name": "カード名",
+    "cardType": "種類",
+    "cost": "コスト",
+    "text": "テキスト",
+    "imageUrl": "画像URL"
+  },
+  "fieldOrder": ["name", "cardType", "cost", "text", "imageUrl"],
+  "multiline": {
+    "text": 4
+  },
+  "numberFields": {
+    "cost": {
+      "min": 0,
+      "step": 1
+    }
+  }
+}

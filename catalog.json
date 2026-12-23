@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "unidekk-configs",
-  "name": "UniDekK 設定カタログ",
-  "description": "カードゲームの設定の一覧",
+  "name": "UniDekK プラグインカタログ",
+  "description": "プラグインの一覧",
   "sources": [
     {
       "id": "6e04923d-b87e-4246-aa14-ba317c6aa222",

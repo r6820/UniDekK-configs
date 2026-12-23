@@ -1,13 +1,13 @@
 # UniDekK-configs
 
-カード検索・デッキ構築アプリ [UniDekK](https://github.com/r6820/UniDekK-app) のカードゲームの設定（取得元設定）を配布するリポジトリです。
+カード検索・デッキ構築アプリ [UniDekK](https://github.com/r6820/UniDekK-app) のプラグインを配布するリポジトリです。プラグインは、カードゲームごとの検索のしかたや構築ルールを書いた 5 つの JSON ファイルで、プログラムは含みません（UniDekK 0.4.9 までの画面では「カードゲームの設定」）。
 
 ## カタログ
 
 | ファイル | 内容 |
 | --- | --- |
 | `sample-catalog.json` | 動作を試すためのサンプル |
-| `catalog.json` | カードゲームの設定の一覧 |
+| `catalog.json` | プラグインの一覧 |
 
 カタログの URL:
 
@@ -21,10 +21,10 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/catalog.json
 https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 ```
 
-- `sources/<取得元のフォルダ>/versions.json` は取得元ごとの版一覧です。
-- `sources/<取得元のフォルダ>/<version>/` に5つの設定 JSON を配置します。
-- 公開済みの版は内容を変更せず、新しい版を追加します。問題のある版は `versions.json` の `withdrawn` に理由を書いて取り下げます。
-- 動作を試すためのサンプルだけは、最新の版だけを残します。番号は使い回しません。
+- `sources/<プラグインのフォルダ>/versions.json` はプラグインごとのバージョンの一覧です。
+- `sources/<プラグインのフォルダ>/<version>/` に 5 つの JSON ファイルを置きます。
+- 公開済みのバージョンは内容を変えず、新しいバージョンを追加します。問題のあるバージョンは `versions.json` の `withdrawn` に理由を書いて取り下げます。
+- 動作を試すためのサンプルだけは、最新のバージョンだけを残します。番号は使い回しません。
 
 ## 収録内容
 
@@ -34,8 +34,9 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 | サンプルカードゲーム（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.1.0 以降 |
 | HTML 方式の見本（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.3.0 以降 |
 | JSON 方式の見本（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.3.0 以降 |
+| JSON 方式のサンプル：検索式の無い API（架空） | このリポジトリの `examples/` | `sample-catalog.json` | 0.5.0 以降 |
 
-このリポジトリには設定ファイルだけがあり、カードの画像やテキストは入っていません。カードの情報は、アプリが取得元から取得します。
+このリポジトリにはプラグインだけがあり、カードの画像やテキストは入っていません。カードの情報は、アプリが取得元から取得します。
 
 ### マジック：ザ・ギャザリング
 
@@ -48,25 +49,27 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 
 ## 使い方
 
-アプリの **設定 → カードゲームの追加と管理…**（0.2.0 までは「取得元設定の管理…」）で「カタログを登録」を押し、「マジック：ザ・ギャザリング」の「追加…」を選びます。配布元とカードの取得先を確かめて「追加する」を押すと、検索できるようになります。0.3.0 までは「カタログを登録」が無いので、上の「カタログの URL」を入れて登録します。
+アプリの **設定 → プラグインの追加と管理…**（0.4.9 までは「カードゲームの追加と管理…」）で「カタログを追加」（0.4.9 までは「カタログを登録」）を押し、「マジック：ザ・ギャザリング」の「追加…」を選びます。配布元とカードの取得元を確かめて「追加する」を押すと、検索できるようになります。0.3.0 まではこのボタンが無いので、上の「カタログの URL」を入れます。
 
-サンプルを試すときは、同じ画面のカタログの URL の欄に上の「サンプルの URL」を入れて登録し、「サンプルカードゲーム」の「追加…」を選びます。
+サンプルを試すときは、同じ画面のカタログの URL の欄に上の「サンプルの URL」を入れて追加し、「サンプルカードゲーム」の「追加…」を選びます。
 
-## 設定の ID
+<a id="設定の-id"></a>
 
-アプリは、`metadata.json` の `id` だけで設定を見分けます。保存済みのデッキのカードも、この ID を使って設定とつながります。
+## プラグインの ID
 
-- 新しい設定を作るときは、最初に UUID を 1 つ生成し、小文字で `id` に書きます（例: PowerShell の `[guid]::NewGuid().ToString()`）。
-- `id` を変えると、別の設定として扱われます。保存済みのデッキは元の `id` の設定とつながったままなので、版を上げても同じ `id` を使います。
-- ほかの設定やこのサンプルを写して作るときは、必ず新しい UUID に替えます。同じ `id` の設定は、同じ取得元とみなされます。
+アプリは、`metadata.json` の `id` だけでプラグインを見分けます。保存済みのデッキのカードも、この ID を使ってプラグインとつながります。
+
+- 新しいプラグインを作るときは、最初に UUID を 1 つ生成し、小文字で `id` に書きます（例: PowerShell の `[guid]::NewGuid().ToString()`）。
+- `id` を変えると、別のプラグインとして扱われます。保存済みのデッキは元の `id` のプラグインとつながったままなので、バージョンを上げても同じ `id` を使います。
+- ほかのプラグインやこのサンプルをコピーして作るときは、必ず新しい UUID に替えます。同じ `id` のものは、同じプラグインとみなされます。
 - 画面に出す名前は `name` に書きます。フォルダの名前は `id` と違っていても構いません。
 
-サンプルの `example-cards`・`example-html`・`example-json` は見本専用の ID です。
+サンプルの `example-cards`・`example-html`・`example-json`・`example-json-params` はサンプル専用の ID です。
 
-設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。デッキの統計と構築の決まりは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v2/](schemas/v2/) にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。作った設定は、アプリに取り込む前に [tools/validate.mjs](tools/validate.mjs) で検査できます（[使い方](docs/AUTHORING.md#33-アプリの外で検査する)）。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
+プラグインの作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（アプリの「新しいプラグインを作る」で、テンプレートのファイル一式を作れます。0.4.9 までは「新しい設定を作る」）。デッキの統計と構築ルールは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v3/](schemas/v3/)（プラグインの形式 3。UniDekK 0.5.0 以降）と [schemas/v2/](schemas/v2/)（形式 2。0.3.0 以降）にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。作ったプラグインは、アプリに追加する前に [tools/validate.mjs](tools/validate.mjs) で検査できます（[使い方](docs/AUTHORING.md#33-アプリの外で検査する)）。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
 
 ## ライセンス
 
-このリポジトリの設定ファイル・サンプル・道具・説明は [MIT ライセンス](LICENSE) です。改変して自分の設定として公開することもできます。そのときは、元の著作権表示とライセンスの文を残してください。`tools/validate.mjs` には、MIT ライセンスの [zod](https://github.com/colinhacks/zod) が入っています。
+このリポジトリのプラグイン・サンプル・道具・説明は [MIT ライセンス](LICENSE) です。改変して自分のプラグインとして公開することもできます。そのときは、元の著作権表示とライセンスの文を残してください。`tools/validate.mjs` には、MIT ライセンスの [zod](https://github.com/colinhacks/zod) が入っています。
 
-設定を使って外部の取得元から取得するカード情報・画像・名称などの権利は、それぞれの権利者にあります。このライセンスは、それらの利用を許可するものではありません。
+プラグインを使って外部の取得元から取得するカード情報・画像・名称などの権利は、それぞれの権利者にあります。このライセンスは、それらの利用を許可するものではありません。

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * UniDekK の設定カタログを作り、確かめる道具。Node.js 20 以降だけで動く。
+ * UniDekK のプラグインのカタログを作り、確かめる道具。Node.js 20 以降だけで動く。
  *
  *   node catalog.mjs init <カタログの ID> <カタログの名前>
  *   node catalog.mjs add <5 ファイルのフォルダ> [--folder 名前] [--notes 変更点]
  *   node catalog.mjs check [--since <git のコミット>]
  *
  * どれも、--catalog で catalog.json の場所を変えられる（省略すると、今のフォルダの catalog.json）。
- * 確かめるのは、一覧・版・ハッシュのつながり。5 ファイルの中身は、アプリに取り込んで確かめる。
+ * 確かめるのは、一覧・バージョン・ハッシュのつながり。5 ファイルの中身は、アプリに取り込んで確かめる。
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -140,11 +140,13 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
       versionsUrl: `sources/${name_}/versions.json`
     }
     if (existsSync(join(root, source.versionsUrl)))
-      fail(`${source.versionsUrl} は、別の設定が使っています。--folder で別の名前にしてください。`)
+      fail(
+        `${source.versionsUrl} は、別のプラグインが使っています。--folder で別の名前にしてください。`
+      )
     catalog.sources.push(source)
   } else if (folderName)
-    fail('カタログにある設定のフォルダは変えられません。--folder を外してください。')
-  // 一覧の表示は、最新の版に合わせる。
+    fail('カタログにあるプラグインのフォルダは変えられません。--folder を外してください。')
+  // 一覧の表示は、最新のバージョンに合わせる。
   source.name = name
   if (description) source.description = description
   else delete source.description
@@ -165,7 +167,7 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
     const before = readJson(join(dirname(versionsPath), latest.directory, 'scraping.json'))
     if (identityOf(before) !== identityOf(parse(textOf('scraping.json'), 'scraping.json')))
       fail(
-        'scraping.json の identity が前の版と違います。保存済みのデッキが別のカードを指すので、変えられません。'
+        'scraping.json の identity が前のバージョンと違います。保存済みのデッキが別のカードを指すので、変えられません。'
       )
   }
 
@@ -202,14 +204,14 @@ function check(catalogPath, since) {
     }
   }
   const ids = new Set()
-  /** 設定の id → 今の版の一覧。フォルダの名前が変わっても、公開した版と比べられるようにする。 */
+  /** プラグインの id → 今のバージョンの一覧。フォルダの名前が変わっても、公開したバージョンと比べられるようにする。 */
   const histories = new Map()
   let count = 0
   for (const source of catalog.sources)
     attempt(() => {
       if (!ID.test(source.id)) fail(`${source.name}: id の形が正しくありません。`)
       if (ids.has(source.id))
-        fail(`${source.name}: 同じ id の設定が 2 つあります（${source.id}）。`)
+        fail(`${source.name}: 同じ id のプラグインが 2 つあります（${source.id}）。`)
       ids.add(source.id)
       const versionsPath = inside(root, source.versionsUrl, `${source.name} の versionsUrl`)
       const history = readJson(versionsPath, source.versionsUrl)
@@ -218,7 +220,7 @@ function check(catalogPath, since) {
       if (history.sourceId !== source.id)
         fail(`${source.versionsUrl}: sourceId がカタログの id と違います。`)
       if (!Array.isArray(history.versions) || !history.versions.length)
-        fail(`${source.versionsUrl}: 版がありません。`)
+        fail(`${source.versionsUrl}: バージョンがありません。`)
       histories.set(source.id, history.versions)
       const seen = new Set()
       const identities = new Set()
@@ -226,7 +228,7 @@ function check(catalogPath, since) {
         attempt(() => {
           const label = `${source.name} v${item.version}`
           if (!VERSION.test(item.version)) fail(`${label}: version は 0.1.0 の形で書いてください。`)
-          if (seen.has(item.version)) fail(`${label}: 同じ版が 2 つあります。`)
+          if (seen.has(item.version)) fail(`${label}: 同じバージョンが 2 つあります。`)
           seen.add(item.version)
           count++
           const directory = inside(dirname(versionsPath), item.directory, `${label} の directory`)
@@ -243,7 +245,7 @@ function check(catalogPath, since) {
                 fail(
                   hash(toLf(bytes)) === expected
                     ? `${label}: ${name} の改行コードが変わっています。.gitattributes に「sources/** -text」と書いて、LF に戻してください。`
-                    : `${label}: ${name} の中身が sha256 と違います。公開した版は変えずに、新しい版を足してください。`
+                    : `${label}: ${name} の中身が sha256 と違います。公開したバージョンは変えずに、新しいバージョンを足してください。`
                 )
               parse(bytes.toString('utf8'), `${label}: ${name}`)
             })
@@ -258,14 +260,14 @@ function check(catalogPath, since) {
             fail(`${label}: metadata.json の id がカタログと違います。`)
           identities.add(identityOf(readJson(join(directory, 'scraping.json'))))
         })
-      if (identities.size > 1) fail(`${source.name}: identity が版によって違います。`)
+      if (identities.size > 1) fail(`${source.name}: identity がバージョンによって違います。`)
     })
   if (since) attempt(() => checkPublished(catalogPath, since, ids, histories, attempt))
   if (problems.length) fail(problems.map((problem) => `- ${problem}`).join('\n'))
-  console.log(`問題ありません: 設定 ${catalog.sources.length} 件、版 ${count} 件`)
+  console.log(`問題ありません: プラグイン ${catalog.sources.length} 件、バージョン ${count} 件`)
 }
 
-/** 前のコミットのカタログにあった設定と版が、消えたり変わったりしていないかを確かめる。 */
+/** 前のコミットのカタログにあったプラグインとバージョンが、消えたり変わったりしていないかを確かめる。 */
 function checkPublished(catalogPath, since, ids, histories, attempt) {
   const git = (...args) =>
     execFileSync('git', args, {
@@ -289,7 +291,7 @@ function checkPublished(catalogPath, since, ids, histories, attempt) {
   const catalogName = basename(catalogPath)
   const text = show(catalogName)
   if (text === undefined) {
-    console.log(`${since} には ${catalogName} が無いので、公開した版とは比べていません。`)
+    console.log(`${since} には ${catalogName} が無いので、公開したバージョンとは比べていません。`)
     return
   }
   const { sources } = parse(text, `${since} の ${catalogName}`)
@@ -298,25 +300,25 @@ function checkPublished(catalogPath, since, ids, histories, attempt) {
     attempt(() => {
       if (!ids.has(source.id))
         fail(
-          `${source.name}（${source.id}）: 公開した設定がカタログから消えています。取り下げるときは、消さずに、すべての版に withdrawn を書いてください。`
+          `${source.name}（${source.id}）: 公開したプラグインがカタログから消えています。取り下げるときは、消さずに、すべてのバージョンに withdrawn を書いてください。`
         )
       const versions = histories.get(source.id)
-      if (!versions) return // 今の版の一覧が読めないことは、もう知らせている。
+      if (!versions) return // 今のバージョンの一覧が読めないことは、もう知らせている。
       const label = `${since} の ${source.versionsUrl}`
       const old = show(posix.normalize(inside('', source.versionsUrl, label).replaceAll('\\', '/')))
       if (old === undefined) fail(`${label}: ファイルがありません。`)
       const published = parse(old, label).versions
-      if (!Array.isArray(published)) fail(`${label}: 版がありません。`)
+      if (!Array.isArray(published)) fail(`${label}: バージョンがありません。`)
       for (const { version, sha256 } of published)
         attempt(() => {
           const now = versions.find((item) => item.version === version)
           if (!now)
             fail(
-              `${source.name} v${version}: 公開した版が消えています。取り下げるときは、消さずに withdrawn を書いてください。`
+              `${source.name} v${version}: 公開したバージョンが消えています。取り下げるときは、消さずに withdrawn を書いてください。`
             )
           if (FILES.some((file) => now.sha256?.[file] !== sha256?.[file]))
             fail(
-              `${source.name} v${version}: 公開した版の中身が変わっています。戻して、新しい版を足してください。`
+              `${source.name} v${version}: 公開したバージョンの中身が変わっています。戻して、新しいバージョンを足してください。`
             )
         })
     })

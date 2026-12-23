@@ -1,0 +1,7 @@
+{
+  "id": "example-json-params",
+  "name": "JSON 方式のサンプル：検索式の無い API（架空）",
+  "description": "条件ごとに引数が分かれた API から読むプラグインの書き方のサンプル",
+  "configSchemaVersion": 3,
+  "version": "0.1.0"
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * UniDekK のカードゲームの設定（5 ファイル）を、アプリの取り込みと同じ処理で検査する道具。
+ * UniDekK のプラグイン（5 ファイル）を、アプリの取り込みと同じ処理で検査する道具。
  * Node.js 20 以降だけで動く。通信も、ファイルの書き込みもしない。
  *
  *   node validate.mjs [--json] [--strict] <5 ファイルのフォルダ>…
@@ -61,27 +61,27 @@ function validateExternalConfigSafety(value) {
       const at = [...path2, ...rest];
       throw new ConfigCheckError(`${issueLocation(at)}: ${message}`, [configProblem(at, message)]);
     };
-    if (path2.length > 64) throw new Error("設定の入れ子が深すぎます。");
+    if (path2.length > 64) throw new Error("プラグインの入れ子が深すぎます。");
     if (!node2 || typeof node2 !== "object") return;
-    const record2 = node2;
-    if (record2.props && typeof record2.props === "object") {
-      const unsafe = Object.keys(record2.props).find((key) => unsafeProps.test(key));
+    const record3 = node2;
+    if (record3.props && typeof record3.props === "object") {
+      const unsafe = Object.keys(record3.props).find((key) => unsafeProps.test(key));
       if (unsafe) fail("検索フォームに許可されていないプロパティがあります。", "props", unsafe);
     }
-    if (record2.headers && typeof record2.headers === "object") {
-      const unsafe = Object.keys(record2.headers).find(
+    if (record3.headers && typeof record3.headers === "object") {
+      const unsafe = Object.keys(record3.headers).find(
         (key) => !/^(accept|accept-language|content-type|user-agent|referer|origin)$/i.test(key)
       );
       if (unsafe) fail("許可されていない通信ヘッダーがあります。", "headers", unsafe);
     }
-    for (const [key, child] of Object.entries(record2)) {
+    for (const [key, child] of Object.entries(record3)) {
       if (key === "__proto__" || key === "constructor" || key === "prototype")
-        fail("設定に許可されていないキーがあります。", key);
-      if (typeof child === "string" && (key === "pattern" || key === "regex" || key === "value" && record2.operator === "matches")) {
+        fail("プラグインに許可されていないキーがあります。", key);
+      if (typeof child === "string" && (key === "pattern" || key === "regex" || key === "value" && record3.operator === "matches")) {
         if (child.length > 256 || /\\(?:[1-9]|k<)|\(\?[=!<]|\([^)]*[+*?{|][^)]*\)[+*?{]|\([^)]*\([^)]*\)[^)]*\)[+*?{]/.test(
           child
         ))
-          fail("外部設定に複雑な正規表現があります。", key);
+          fail("プラグインに複雑な正規表現があります。", key);
       }
       visit2(child, [...path2, key]);
     }
@@ -149,7 +149,7 @@ function configWarnings({
   if (scraping.sourceType !== "json") return warnings;
   const { query, queryFields, fixedQuery = [], requestFields = {} } = scraping.api;
   const inputs = formInputs(searchForm);
-  if (query.skipEmpty && !fixedQuery.join(query.syntax.conditionJoin) && !Object.keys(queryFields).some((name) => inputs.has(name)))
+  if (query?.skipEmpty && !fixedQuery.join(query.syntax.conditionJoin) && !Object.keys(queryFields ?? {}).some((name) => inputs.has(name)))
     warnings.push({
       code: "EMPTY_QUERY_ALWAYS_SKIPPED",
       file: "scraping.json",
@@ -157,12 +157,12 @@ function configWarnings({
       message: "検索の画面から検索式を作る項目が無いので、検索が 1 度も送信されません。requestFields だけで条件を送るなら false にしてください。"
     });
   const owners = /* @__PURE__ */ new Map();
-  for (const [name, { param, values }] of Object.entries(requestFields)) {
+  for (const [name, { param, values, join, append }] of Object.entries(requestFields)) {
     const field = inputs.get(name);
     if (!field) continue;
     const path2 = ["api", "requestFields", name];
     const kind = valueKind(field);
-    if (kind === "array")
+    if (kind === "array" && join === void 0)
       warnings.push({
         code: "REQUEST_FIELD_ARRAY_NOT_SENT",
         file: "scraping.json",
@@ -177,7 +177,7 @@ function configWarnings({
         message: 'チェックを付けても送信されません。values に "true" のときの値を書いてください（例: { "true": "1" }）。'
       });
     const owner = owners.get(param);
-    if (owner !== void 0)
+    if (owner !== void 0 && !append)
       warnings.push({
         code: "REQUEST_PARAM_SHARED",
         file: "scraping.json",
@@ -197,16 +197,19 @@ var init_configWarnings = __esm({
 });
 
 // src/shared/schemas/configFormat.ts
+function isReadableConfigFormat(version3) {
+  return Number.isInteger(version3) && version3 >= 1 && version3 <= CONFIG_SCHEMA_VERSION;
+}
 function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = upgrades) {
   const metadata = isObject(config2) ? config2.metadata : void 0;
   const version3 = isObject(metadata) ? metadata.configSchemaVersion : void 0;
   if (typeof version3 !== "number" || !Number.isInteger(version3) || version3 < 1)
-    throw new Error("metadata.json に設定の形式の番号（configSchemaVersion）がありません。");
-  if (version3 > current) throw new NewerConfigFormatError("この設定", version3);
+    throw new Error("metadata.json にプラグインの形式の番号（configSchemaVersion）がありません。");
+  if (version3 > current) throw new NewerConfigFormatError("このプラグイン", version3);
   let result = config2;
   for (let from = version3; from < current; from++) {
     const step = steps[from];
-    if (!step) throw new Error(`設定の形式 ${from} を読み込む処理がありません。`);
+    if (!step) throw new Error(`プラグインの形式 ${from} を読み込む処理がありません。`);
     const next = step(result);
     result = { ...next, metadata: { ...next.metadata, configSchemaVersion: from + 1 } };
   }
@@ -215,10 +218,11 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, upgrades, NewerConfigFormatError, isObject;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 2;
+    CONFIG_SCHEMA_VERSION = 3;
     upgrades = {
       // 2 で metadata.json に notice を足した。1 の設定はそのまま読める。
-      1: (config2) => config2
+      1: (config2) => config2,
+      2: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -234,7 +238,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.4.9";
+    version = "0.5.0";
   }
 });
 
@@ -8564,8 +8568,8 @@ function rewriteKeyNames(ctx) {
       bySchema.set(entry.schema, entry);
   }
   const rewrites = /* @__PURE__ */ new Map();
-  for (const record2 of pendingRecords.get(ctx) ?? []) {
-    const seen = ctx.seen.get(record2);
+  for (const record3 of pendingRecords.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record3);
     const names = (seen?.def ?? seen?.schema)?.propertyNames;
     if (!names || names === true || rewrites.has(names))
       continue;
@@ -13092,13 +13096,13 @@ function createSearchFormConfigSchema(source) {
         ctx.addIssue({
           code: "custom",
           path: [...paths[index], "optionsSource"],
-          message: `選択肢の取得元「${field.optionsSource}」が存在しません。`
+          message: `scraping.json の optionSources に「${field.optionsSource}」がありません。`
         });
       if (field.type === "searchableSelect" && !field.optionsSource)
         ctx.addIssue({
           code: "custom",
           path: [...paths[index], "optionsSource"],
-          message: "選択肢の取得元が必要です。"
+          message: "optionsSource が必要です。scraping.json の optionSources の名前を書いてください。"
         });
     }
     const inputNames = (field) => {
@@ -13113,8 +13117,8 @@ function createSearchFormConfigSchema(source) {
     const lookupNames = new Set(Object.keys(source.nameLookup?.params ?? {}));
     const sourceNames = new Set(
       source.sourceType === "json" ? [
-        ...Object.keys(source.api.queryFields),
-        ...Object.values(source.api.queryFields).flatMap(
+        ...Object.keys(source.api.queryFields ?? {}),
+        ...Object.values(source.api.queryFields ?? {}).flatMap(
           (config2) => config2.modeField ? [config2.modeField] : []
         ),
         ...Object.keys(source.api.requestFields ?? {})
@@ -13134,7 +13138,7 @@ function createSearchFormConfigSchema(source) {
         });
     };
     if (source.sourceType === "json") {
-      for (const [field, config2] of Object.entries(source.api.queryFields)) {
+      for (const [field, config2] of Object.entries(source.api.queryFields ?? {})) {
         check2(field, ["api", "queryFields", field]);
         if (config2.modeField) check2(config2.modeField, ["api", "queryFields", field, "modeField"]);
       }
@@ -13183,7 +13187,7 @@ function createSearchFormConfigSchema(source) {
 function validateSiteConfig(data) {
   return siteConfigSchema.safeParse(data);
 }
-var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
+var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiFieldSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
 var init_config = __esm({
   "src/shared/schemas/config.ts"() {
     init_zod();
@@ -13312,31 +13316,47 @@ var init_config = __esm({
           issue2("value", "combine または split と同時に指定できません。");
       }
     });
+    apiFieldSchema = external_exports.union(
+      [
+        external_exports.string(),
+        external_exports.strictObject({
+          url: external_exports.string().regex(
+            /^(?:[^{}]*\{[^{}]+\})+[^{}]*$/u,
+            "url には {id} のように、読み取る場所を中括弧で囲んで一つ以上書いてください。"
+          )
+        })
+      ],
+      { error: '値には読み取る場所の文字列か、{ "url": "cards/{id}" } の形で書いてください。' }
+    );
     apiSourceConfigSchema = external_exports.strictObject({
       searchPath: external_exports.string(),
       response: external_exports.strictObject({
         listPath: external_exports.string().min(1),
-        totalPath: external_exports.string().min(1),
-        hasMorePath: external_exports.string().min(1),
-        warningsPath: external_exports.string().min(1),
+        totalPath: external_exports.string().min(1).optional(),
+        hasMorePath: external_exports.string().min(1).optional(),
+        warningsPath: external_exports.string().min(1).optional(),
         error: external_exports.strictObject({
           path: external_exports.string().min(1),
           equals: external_exports.union([external_exports.string(), external_exports.number(), external_exports.boolean()]),
           messagePath: external_exports.string().min(1)
-        })
+        }).optional()
       }),
       httpErrors: external_exports.strictObject({
-        emptyStatuses: external_exports.array(external_exports.number().int().min(400).max(599)),
+        emptyStatuses: external_exports.array(external_exports.number().int().min(400).max(599)).optional(),
         invalidQuery: external_exports.strictObject({
           statuses: external_exports.array(external_exports.number().int().min(400).max(599)),
           messagePath: external_exports.string().min(1),
-          warningsPath: external_exports.string().min(1)
-        })
-      }),
+          warningsPath: external_exports.string().min(1).optional()
+        }).optional()
+      }).optional(),
       pagination: external_exports.strictObject({
         param: external_exports.string().min(1),
-        firstPage: external_exports.number().int().nonnegative()
-      }),
+        firstPage: external_exports.number().int().nonnegative().optional(),
+        firstOffset: external_exports.number({ error: "firstOffset には数値を書いてください。" }).int({ error: "firstOffset は整数にしてください。" }).nonnegative({ error: "firstOffset は 0 以上にしてください。" }).optional()
+      }).refine(
+        ({ firstPage, firstOffset }) => firstPage === void 0 !== (firstOffset === void 0),
+        "firstPage と firstOffset のどちらか一つを書いてください。"
+      ).optional(),
       query: external_exports.strictObject({
         param: external_exports.string().min(1),
         skipEmpty: external_exports.boolean(),
@@ -13350,12 +13370,12 @@ var init_config = __esm({
           escapedQuote: external_exports.string().min(1),
           defaultComparator: external_exports.string().min(1)
         })
-      }),
+      }).optional(),
       cardIdPath: external_exports.string().min(1),
       detail: external_exports.strictObject({
         idPath: external_exports.string().min(1),
         namePath: external_exports.string().min(1),
-        facesPath: external_exports.string().min(1)
+        facesPath: external_exports.string().min(1).optional()
       }),
       headers: external_exports.record(external_exports.string(), external_exports.string()).optional(),
       requestParams: external_exports.record(external_exports.string(), external_exports.string()).optional(),
@@ -13363,27 +13383,44 @@ var init_config = __esm({
         external_exports.string(),
         external_exports.strictObject({
           param: external_exports.string().min(1),
-          values: external_exports.record(external_exports.string(), external_exports.string()).optional()
+          values: external_exports.record(external_exports.string(), external_exports.string()).optional(),
+          join: external_exports.string({ error: "join には値をつなぐ文字列を書いてください。" }).optional(),
+          format: external_exports.string({ error: "format には {value} を一度だけ含む文字列を書いてください。" }).refine(
+            (format) => format.split("{value}").length === 2,
+            "format には {value} を一度だけ書いてください。"
+          ).optional(),
+          append: external_exports.boolean({ error: "append は true または false にしてください。" }).optional()
         })
       ).optional(),
       fixedQuery: external_exports.array(external_exports.string()).optional(),
-      queryFields: external_exports.record(external_exports.string(), queryFieldConfigSchema),
-      pageSize: external_exports.number().int().positive(),
+      queryFields: external_exports.record(external_exports.string(), queryFieldConfigSchema).optional(),
+      pageSize: external_exports.number().int().positive().optional(),
       minRequestIntervalMs: external_exports.number().nonnegative().optional(),
       // 特定のパスだけ上限が厳しい API のための、パスごとの最小間隔。
       pathIntervalsMs: external_exports.record(external_exports.string().startsWith("/"), external_exports.number().nonnegative()).optional(),
       cacheTtlMs: external_exports.number().nonnegative().optional(),
-      cardFields: external_exports.record(external_exports.string(), external_exports.string()),
-      detailFields: external_exports.record(external_exports.string(), external_exports.string())
+      cardFields: external_exports.record(external_exports.string(), apiFieldSchema),
+      detailFields: external_exports.record(external_exports.string(), apiFieldSchema)
     }).superRefine((api, ctx) => {
-      if (api.query.param === api.pagination.param)
+      const issue2 = (field, message) => ctx.addIssue({ code: "custom", path: [field], message });
+      if (api.pagination && api.pageSize === void 0)
+        issue2("pageSize", "pagination を使うときは、pageSize に 1 ページの件数を書いてください。");
+      if (api.query && !api.queryFields)
+        issue2("queryFields", "query を使うときは、queryFields に検索式の項目を書いてください。");
+      if (!api.query) {
+        for (const field of ["queryFields", "fixedQuery"]) {
+          if (api[field] !== void 0)
+            issue2(field, `query を使わないときは、${field} を削除してください。`);
+        }
+      }
+      if (api.query && api.query.param === api.pagination?.param)
         ctx.addIssue({
           code: "custom",
           path: ["pagination", "param"],
           message: "検索語とページの引数は別にしてください。"
         });
       for (const [field, config2] of Object.entries(api.requestFields ?? {})) {
-        if ([api.query.param, api.pagination.param].includes(config2.param))
+        if ([api.query?.param, api.pagination?.param].includes(config2.param))
           ctx.addIssue({
             code: "custom",
             path: ["requestFields", field, "param"],
@@ -13696,14 +13733,14 @@ var init_config = __esm({
       name: external_exports.string(),
       description: external_exports.string().optional(),
       /**
-       * 取得元設定の管理画面に出す注意書き（形式 2 から）。提供元の表示や、権利者が求める非公式の文などを書く。
+       * プラグインの管理画面に出す注意書き（形式 2 から）。提供元の表示や、権利者が求める非公式の文などを書く。
        * 文字だけで、改行はそのまま出す。
        */
       notice: external_exports.string().trim().min(1).max(2e3).optional(),
       /** この設定の版。中身を変えたら上げる */
       version: external_exports.string().min(1),
-      /** 5 ファイルの形式の番号。古い番号は upgradeConfigFormat で直してから検証する */
-      configSchemaVersion: external_exports.number().refine((value) => value === CONFIG_SCHEMA_VERSION, "対応していない設定の形式です。")
+      /** 5 ファイルの形式の番号。外から来たものは upgradeConfigFormat で直してから検証する。開発用の同梱は公開時の番号のまま通す */
+      configSchemaVersion: external_exports.number().refine(isReadableConfigFormat, "対応していないプラグインの形式です。")
     });
     cardEditorConfigSchema = external_exports.strictObject({
       numberFields: external_exports.record(
@@ -13782,13 +13819,13 @@ var init_config = __esm({
     });
     siteRegistrySchema = external_exports.record(external_exports.string().min(1), siteConfigSchema).superRefine((sites, ctx) => {
       if (!Object.keys(sites).length)
-        ctx.addIssue({ code: "custom", message: "取得元の登録が必要です。" });
+        ctx.addIssue({ code: "custom", message: "プラグインが必要です。" });
       for (const [id, site] of Object.entries(sites)) {
         if (site.metadata.id !== id)
           ctx.addIssue({
             code: "custom",
             path: [id, "metadata", "id"],
-            message: "登録表のキーと取得元 ID が一致しません。"
+            message: "登録表のキーとプラグインの ID が一致しません。"
           });
       }
     });
@@ -13847,7 +13884,7 @@ var init_configCatalog = __esm({
       sources: external_exports.array(catalogSourceSchema).max(2e3)
     }).refine(
       (value) => new Set(value.sources.map((source) => source.id)).size === value.sources.length,
-      "取得元 ID が重複しています。"
+      "プラグインの ID が重複しています。"
     );
     catalogVersionSchema = external_exports.object({
       version: versionSchema,
@@ -13870,11 +13907,11 @@ var init_configCatalog = __esm({
     catalogVersionsSchema = external_exports.object({
       ...versionHistoryFields,
       versions: external_exports.array(catalogVersionSchema).max(2e3)
-    }).refine(uniqueVersions, "版が重複しています。");
+    }).refine(uniqueVersions, "バージョンが重複しています。");
     catalogVersionHistorySchema = external_exports.object({
       ...versionHistoryFields,
       versions: external_exports.array(catalogVersionSchema.pick({ version: true, sha256: true }))
-    }).refine(uniqueVersions, "版が重複しています。");
+    }).refine(uniqueVersions, "バージョンが重複しています。");
     externalConfigRecordSchema = external_exports.strictObject({
       catalogUrl: external_exports.string().max(2048),
       config: siteConfigSchema,
@@ -13894,8 +13931,62 @@ var init_configCatalog = __esm({
 });
 
 // src/engine/siteConfig.ts
+function record2(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : void 0;
+}
+function format3Fields(scraping) {
+  const fields = [];
+  const api = scraping?.sourceType === "json" ? record2(scraping.api) : void 0;
+  const omitted = (value, prefix, keys) => {
+    for (const key of keys) {
+      if (!Object.hasOwn(value, key)) fields.push(`${prefix}.${key} の省略`);
+    }
+  };
+  if (api) {
+    omitted(api, "api", ["query", "pagination", "httpErrors", "pageSize"]);
+    const response = record2(api.response);
+    if (response) {
+      omitted(response, "api.response", ["totalPath", "hasMorePath", "warningsPath", "error"]);
+      if (response.listPath === "$") fields.push("api.response.listPath");
+    }
+    const httpErrors = record2(api.httpErrors);
+    if (httpErrors) {
+      omitted(httpErrors, "api.httpErrors", ["emptyStatuses", "invalidQuery"]);
+      const invalidQuery = record2(httpErrors.invalidQuery);
+      if (invalidQuery) omitted(invalidQuery, "api.httpErrors.invalidQuery", ["warningsPath"]);
+    }
+    const detail = record2(api.detail);
+    if (detail) omitted(detail, "api.detail", ["facesPath"]);
+    if (record2(api.pagination)?.firstOffset !== void 0) fields.push("api.pagination.firstOffset");
+    for (const key of ["cardFields", "detailFields"]) {
+      for (const [name, field] of Object.entries(record2(api[key]) ?? {})) {
+        if (Object.hasOwn(record2(field) ?? {}, "url")) fields.push(`api.${key}.${name}.url`);
+      }
+    }
+    for (const [name, field] of Object.entries(record2(api.requestFields) ?? {})) {
+      for (const key of ["join", "format", "append"]) {
+        if (Object.hasOwn(record2(field) ?? {}, key)) fields.push(`api.requestFields.${name}.${key}`);
+      }
+    }
+  }
+  for (const [name, field] of Object.entries(record2(scraping?.optionSources) ?? {})) {
+    const source = record2(field);
+    if (source?.type === "json" && source.listPath === "$")
+      fields.push(`optionSources.${name}.listPath`);
+  }
+  return fields;
+}
 function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
+  if (Number(record2(raw.metadata)?.configSchemaVersion) < 3) {
+    const fields = format3Fields(record2(raw.scraping));
+    if (fields.length) {
+      const message = `形式 3 の書き方が使われています。metadata.json の configSchemaVersion を 3 にしてください。scraping.json の該当する場所：${fields.join("、")}`;
+      throw new ConfigCheckError(message, [
+        { file: "metadata.json", path: ["configSchemaVersion"], message }
+      ]);
+    }
+  }
   validateExternalConfigSafety(config2);
   const result = validateSiteConfig(config2);
   if (!result.success) {
@@ -13913,7 +14004,7 @@ function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
     });
     if (issues.length > maxIssues) lines.push(`ほか ${issues.length - maxIssues} 件`);
     throw new ConfigCheckError(
-      `設定の検証に失敗しました:
+      `プラグインの検査に失敗しました:
 ${lines.join("\n")}`,
       issues.map(({ path: path2, message }) => configProblem(path2, message))
     );
@@ -14022,7 +14113,7 @@ async function readLocalFiles(directory2) {
       bytes[file2] = await readLimitedBytes(
         path.join(directory2, file2),
         remaining,
-        `${file2}：設定一式が大きすぎます。`
+        `${file2}：プラグイン一式が大きすぎます。`
       );
     } catch (error2) {
       if (error2 instanceof Error && error2.message.startsWith(file2)) throw error2;
@@ -14035,7 +14126,7 @@ async function readLocalFiles(directory2) {
 }
 function readConfigFiles(bytes, maxIssues) {
   if (Object.values(bytes).reduce((sum, value) => sum + value.byteLength, 0) > LIMIT)
-    throw new Error("設定一式が大きすぎます。");
+    throw new Error("プラグイン一式が大きすぎます。");
   const raw = Object.fromEntries(
     files.map((file2) => {
       try {
@@ -14049,8 +14140,8 @@ function readConfigFiles(bytes, maxIssues) {
   );
   const config2 = checkSiteConfig(raw, maxIssues);
   if (!sourceIdSchema.safeParse(config2.metadata.id).success)
-    throw new ConfigCheckError("metadata.json の id：取得元の ID を確認してください。", [
-      { file: "metadata.json", path: ["id"], message: "取得元の ID を確認してください。" }
+    throw new ConfigCheckError("metadata.json の id：プラグインの ID を確認してください。", [
+      { file: "metadata.json", path: ["id"], message: "プラグインの ID を確認してください。" }
     ]);
   try {
     parsePublicHttpsUrl(config2.scraping.baseUrl);
@@ -14095,7 +14186,7 @@ var require_validate_config = __commonJS({
         const { name, version: version3 } = config2.metadata;
         const method = config2.scraping.sourceType === "json" ? "json" : "html";
         const warnings = configWarnings(config2);
-        const about = `${label}（${name} ${version3}、${method.toUpperCase()} 方式、設定の形式 ${format}）`;
+        const about = `${label}（${name} ${version3}、${method.toUpperCase()} 方式、プラグインの形式 ${format}）`;
         return {
           result: {
             folder,
