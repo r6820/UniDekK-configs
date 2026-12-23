@@ -797,7 +797,7 @@
                 "totalPath": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "全体の件数の場所。応答に無ければ省略する"
+                  "description": "全体の件数の場所。応答に無ければ省略する（受け取った件数が pageSize 以上なら、次のページがあるとみなす）"
                 },
                 "hasMorePath": {
                   "type": "string",
@@ -1051,7 +1051,7 @@
                   },
                   "append": {
                     "type": "boolean",
-                    "description": "true なら、同じ引数を上書きせずに足す"
+                    "description": "true なら、同じ引数を上書きせずに足す。2 つの項目で同じ引数を使うときに、後の項目に書く"
                   }
                 },
                 "required": [

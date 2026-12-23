@@ -166,7 +166,7 @@ VS Code では、プラグインのフォルダに `.vscode/settings.json` を�
 | 件数は出るのに、カードが出ない | HTML 方式は `listSelector`、`detailUrl` と `thumbnailUrl` が取れているか |
 | 「情報を読み取れなかったため、結果から除きました」と出る | `identity` に並べた項目の値が空でないか |
 | 画像が出ない | 画像の URL が `http(s)://` の絶対 URL になっているか（6.3 節の `resolveUrl`） |
-| 2 ページ目へ進めない | `totalCount`（`totalPath`）と `pageSize` |
+| 2 ページ目へ進めない | `totalCount`（`totalPath`）と `pageSize`。応答に全体の件数が無い JSON の API では、`totalPath` を書かない（形式 3。7.2 節） |
 | 詳細だけ読めない | `detailUrl` が `baseUrl` と同じ origin か、詳細の `name` が取れているか |
 | 直したプラグインで同じ結果が出る | 応答は使い回される（既定は 5 分）。診断で調べるか、アプリを起動し直す |
 
@@ -182,7 +182,7 @@ node validate.mjs ./my-cards
 - 追加できるけれど思ったとおりに動かないプラグインには、**警告**を出します（UniDekK 0.4.9 の道具から）。警告だけなら終了コードは 0 です。`--strict` を付けると、警告があるときも 1 にします。
 - `--json` を付けると、結果を JSON で出します。`results` の 1 件ずつに `errors` と `warnings` があり、どちらも `file`（ファイル名）・`path`（項目の場所）・`message` を持ちます。場所が決まらない問題には `file` や `path` が付きません。
 - 形の誤り（項目の不足や型の違い）を直すと、参照の誤りが続けて見つかることがあります。通るまで繰り返してください。
-- 通信はしません。取得元から実際に読めるかは、アプリの診断（3.2 節）で確かめます。
+- 調べるのは、プラグインの形と名前の対応だけです。**書き換える前のテンプレートでも通ります。** 通信はしないので、取得元から実際に読めるかは、アプリの診断（3.2 節）で確かめます。
 - 道具は、対応するアプリのバージョンに合わせて新しくなります。検査の終わりにバージョンが出るので、古いときは取り直してください。
 
 警告の種類（`code` は `--json` の結果に入ります。同じ警告は、アプリの診断の画面にも出ます）:
@@ -192,7 +192,7 @@ node validate.mjs ./my-cards
 | `EMPTY_QUERY_ALWAYS_SKIPPED` | 検索式がいつも空なのに `skipEmpty` が `true` なので、検索が 1 度も送られない（7.6 節） |
 | `REQUEST_FIELD_ARRAY_NOT_SENT` | 複数選べる項目を `requestFields` で送ろうとしている。その条件は送られない（7.6 節） |
 | `REQUEST_FIELD_BOOLEAN_NOT_SENT` | チェックボックスを `requestFields` で送るのに、`values` に `"true"` が無い。チェックを付けても送られない（7.6 節） |
-| `REQUEST_PARAM_SHARED` | 2 つの項目が、`requestFields` で同じ引数を使っている（7.6 節） |
+| `REQUEST_PARAM_SHARED` | 2 つの項目が、`requestFields` で同じ引数を使っていて、後の項目の値だけが送られる。両方を送るなら、後の項目に `append` を書く（警告も消える。7.6 節） |
 | `VERSION_NOT_PUBLISHABLE` | `metadata.json` の `version` が、カタログを作る道具で使えない形（4 章） |
 
 ## 4. metadata.json
@@ -266,7 +266,8 @@ node validate.mjs ./my-cards
 
 - `path` は `/` で始まる、取得元と同じ origin のパスです。
 - HTML の場合は `"type": "html"` とし、`selector`・`valueAttribute`・`labelAttribute`（省略すると要素の文字）を書きます。
-- `labelParts` は、`path`（値の場所）か `text`（固定の文字）のどちらかを並べてつなぎます。`uppercase` で大文字にします。
+- `labelParts` は、`path`（値の場所）か `text`（固定の文字）のどちらかを並べてつなぎます。`uppercase` で大文字にします。同じ名前の候補があるときは、上の例のように ID を添えると見分けられます。送るのは `valuePath` の値だけです。
+- JSON の一覧は、オブジェクトの配列だけを読めます。`["Fire", "Water"]` のような文字だけの配列は読めないので、`search-form.json` の `options` に書き並べます。
 - `excludeEmpty`: `true` なら、値が空の候補を除きます（「指定なし」の行など）。
 - `exclude`（JSON だけ）: `path` の値が `values` のどれかと同じ行を除きます（例: `[{ "path": "kind", "values": ["token"] }]`）。
 - 取得した一覧は 7 日間（`ttlMs` で変更可）保存されます。読めない行が 1 割を超えたとき、前回の半分より少なくなったときは、前の一覧を使い続けます。
@@ -620,6 +621,16 @@ JSON 方式は `api` の中に書きます。必ず書くのは次の 7 つで�
 - `facesPath` に面の配列があれば、面ごとに `detailFields` を読みます。無ければ、カード全体を 1 面とします。両面のカードが無い取得元では省略できます（形式 3）。
 - 面に値が無い項目は、カード全体から読みます。`$card.` で始めると、常にカード全体から読みます。
 - 名前（`namePath`）が空の応答は、詳細として受け付けません。
+- 値の無い項目は、画面に出ません。
+
+配列の値は、中身によって書き方が変わります。
+
+| 応答の例 | 書き方 | 画面 |
+| --- | --- | --- |
+| `"types": ["炎", "水"]`（文字や数の配列） | `"types": "types"` | 炎、水 |
+| `"attacks": [{ "name": "体当たり", "damage": 30 }]`（オブジェクトの配列） | `"attack1Name": "attacks.0.name"`、`"attack1Damage": "attacks.0.damage"` のように、番号で 1 つずつ指す | 項目ごとに 1 行 |
+
+オブジェクトの配列を、まとめて 1 つの項目に出す書き方はありません。出したい数だけ `attacks.1.name`、`attacks.2.name` と並べます。それより多い分は出ません。
 
 ### 7.4 通信の間隔とキャッシュ
 
@@ -662,7 +673,7 @@ JSON 方式は `api` の中に書きます。必ず書くのは次の 7 つで�
 "requestFields": {
   "keyword": { "param": "name" },
   "cardType": { "param": "type", "join": "|", "values": { "生き物": "creature", "道具": "tool" } },
-  "cost_lower": { "param": "cost", "format": "gte:{value}", "append": true },
+  "cost_lower": { "param": "cost", "format": "gte:{value}" },
   "cost_upper": { "param": "cost", "format": "lte:{value}", "append": true },
   "doubleFaced": { "param": "double", "values": { "true": "1" } }
 },
@@ -723,7 +734,8 @@ JSON 方式は `api` の中に書きます。必ず書くのは次の 7 つで�
 - `type` に使える部品: `textInput`・`checkbox`・`checkboxWithLabel`・`checkboxList`・`dropdown`・`toggleButton`・`rangeInput`・`searchableSelect`・`submitButton`。
 - 選択肢は `options`（`[{ "value": "…", "label": "…" }]`）に書くか、`optionsSource` で 5.2 節の宣言の名前を指します。`searchableSelect` には `optionsSource` が必要です。
 - `rangeInput` の名前を `costRange` にすると、`cost_lower` と `cost_upper` の 2 つの入力になります。`scraping.json` には、この 2 つの名前を書きます。`defaultValues` も同じです。
-- `defaultValues`: 検索欄の初めの値。複数選択は `[]`、チェックボックスは `false` にします。
+- `defaultValues`: 検索欄の初めの値。文字の入力と、1 つだけ選ぶ欄は `""`、複数選択は `[]`、チェックボックスは `false` にします。
+- `searchableSelect` は 1 つだけ選ぶ欄です。`"multiple": true` を書くと複数選べます。どちらも、何も選んでいなければ条件を送りません。JSON 方式の `requestFields` で複数の値を送るには `join` が要ります（7.6 節）。
 - `layout` の `tagName` には `div`・`span`・`label`・`h2`・`section`・`collapsible` などが使えます。`section` は `layout` の直下に置き、検索条件の区切りになります。
 - `section` の `text` が見出しです。`props` に `defaultOpen`（初めから開く）・`collapseOnSearch`（検索したら閉じる）を書けます。
 - `visibleWhen`（`{ "field": "名前", "equals": 値 }` か `includes`）で、ほかの項目の値に応じて表示を切り替えられます。`includes` は、複数選択の値にそれが入っているときです。隠れている項目は、初めの値で送ります。

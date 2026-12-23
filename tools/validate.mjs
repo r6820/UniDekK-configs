@@ -14201,7 +14201,7 @@ var require_validate_config = __commonJS({
           text: warnings.length ? [
             `警告が ${warnings.length} 件あります: ${about}`,
             ...warnings.map((warning) => `  警告: ${warningText(warning)}`)
-          ].join("\n") : `問題ありません: ${about}`
+          ].join("\n") : `形の検査に問題はありません: ${about}`
         };
       } catch (error2) {
         const message = error2 instanceof Error ? error2.message : String(error2);
