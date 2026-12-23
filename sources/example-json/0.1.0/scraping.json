@@ -1,0 +1,133 @@
+{
+  "sourceType": "json",
+  "siteName": "JSON 方式の見本",
+  "baseUrl": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-json/",
+  "identity": ["cardId"],
+  "nameLookup": {
+    "params": {
+      "exactName": "{name}"
+    },
+    "faceSeparator": " / "
+  },
+  "optionSources": {
+    "sets": {
+      "type": "json",
+      "path": "/r6820/UniDekK-configs/main/examples/example-json/sets.json",
+      "listPath": "data",
+      "valuePath": "code",
+      "labelParts": [
+        {
+          "path": "name"
+        },
+        {
+          "text": " ("
+        },
+        {
+          "path": "code",
+          "uppercase": true
+        },
+        {
+          "text": ")"
+        }
+      ]
+    }
+  },
+  "api": {
+    "searchPath": "search.json",
+    "query": {
+      "param": "q",
+      "skipEmpty": false,
+      "syntax": {
+        "conditionJoin": " ",
+        "and": " AND ",
+        "or": " OR ",
+        "groupStart": "(",
+        "groupEnd": ")",
+        "quote": "\"",
+        "escapedQuote": "\\\"",
+        "defaultComparator": ":"
+      }
+    },
+    "queryFields": {
+      "keyword": {
+        "operator": "name",
+        "split": "words"
+      },
+      "exactName": {
+        "operator": "name",
+        "comparator": "=",
+        "quote": true
+      },
+      "cardType": {
+        "operator": "type"
+      },
+      "set": {
+        "operator": "set"
+      },
+      "cost_lower": {
+        "operator": "cost",
+        "comparator": ">="
+      },
+      "cost_upper": {
+        "operator": "cost",
+        "comparator": "<="
+      },
+      "doubleFaced": {
+        "operator": "is",
+        "value": "double"
+      }
+    },
+    "requestFields": {
+      "order": {
+        "param": "sort",
+        "values": {
+          "name": "name",
+          "cost": "cost_asc"
+        }
+      }
+    },
+    "pagination": {
+      "param": "page",
+      "firstPage": 1
+    },
+    "pageSize": 20,
+    "minRequestIntervalMs": 1000,
+    "response": {
+      "listPath": "items",
+      "totalPath": "total",
+      "hasMorePath": "more",
+      "warningsPath": "warnings",
+      "error": {
+        "path": "failed",
+        "equals": true,
+        "messagePath": "message"
+      }
+    },
+    "httpErrors": {
+      "emptyStatuses": [404],
+      "invalidQuery": {
+        "statuses": [400],
+        "messagePath": "message",
+        "warningsPath": "warnings"
+      }
+    },
+    "cardIdPath": "id",
+    "cardFields": {
+      "name": "name",
+      "thumbnailUrl": "images.small",
+      "detailUrl": "url"
+    },
+    "detail": {
+      "idPath": "id",
+      "namePath": "name",
+      "facesPath": "faces"
+    },
+    "detailFields": {
+      "name": "name",
+      "cardType": "type",
+      "cost": "cost",
+      "text": "text",
+      "imageUrl": "images.large"
+    }
+  }
+}

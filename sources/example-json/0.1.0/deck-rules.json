@@ -1,0 +1,96 @@
+{
+  "attributes": {
+    "cardName": {
+      "field": "name",
+      "type": "text",
+      "source": "detail",
+      "sides": "first"
+    },
+    "cardType": {
+      "field": "cardType",
+      "type": "list",
+      "separator": "・",
+      "sides": "all"
+    },
+    "cost": {
+      "field": "cost",
+      "type": "number",
+      "sides": "first"
+    }
+  },
+  "stats": [
+    {
+      "id": "cost",
+      "label": "コスト",
+      "attribute": "cost",
+      "chart": "histogram",
+      "max": 7
+    },
+    {
+      "id": "cardType",
+      "label": "種類",
+      "attribute": "cardType",
+      "chart": "bars",
+      "order": ["生き物", "道具"],
+      "swatches": {
+        "生き物": "#69a676",
+        "道具": "#a6a6a6"
+      }
+    }
+  ],
+  "formats": [
+    {
+      "id": "standard",
+      "name": "通常",
+      "copyLimit": {
+        "groupBy": "cardName",
+        "default": 3,
+        "exceptions": [
+          {
+            "when": {
+              "attribute": "cardName",
+              "operator": "equals",
+              "value": "星のかけら"
+            },
+            "limit": null
+          }
+        ]
+      },
+      "subDecks": [
+        {
+          "role": "main",
+          "name": "メインデッキ",
+          "size": {
+            "min": 40,
+            "max": 60
+          }
+        },
+        {
+          "role": "extra",
+          "name": "エクストラデッキ",
+          "size": {
+            "max": 15
+          },
+          "optional": true,
+          "accepts": {
+            "attribute": "cardType",
+            "operator": "equals",
+            "value": "エクストラ"
+          }
+        }
+      ]
+    }
+  ],
+  "textIO": {
+    "output": "count-space-name",
+    "input": ["count-space-name", "count-times-name", "name"],
+    "heading": {
+      "prefix": "【",
+      "suffix": "】"
+    }
+  },
+  "proxyPdf": {
+    "widthMm": 63,
+    "heightMm": 88
+  }
+}

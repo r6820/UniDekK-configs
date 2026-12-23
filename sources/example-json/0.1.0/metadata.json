@@ -1,0 +1,7 @@
+{
+  "id": "example-json",
+  "name": "JSON 方式の見本（架空）",
+  "description": "JSON の API から読む設定の書き方の見本",
+  "configSchemaVersion": 2,
+  "version": "0.1.0"
+}

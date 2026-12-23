@@ -55,9 +55,12 @@ JSON 方式:
 | --- | --- | --- |
 | HTML 方式（架空） | `sources/example-html/` | `examples/example-html/` の HTML |
 | JSON 方式の最小（架空） | `sources/example-cards/` | `examples/example-cards/` の JSON |
+| JSON 方式の見本（架空） | `sources/example-json/` | `examples/example-json/` の JSON |
 | JSON 方式の実例 | `sources/mtg-scryfall/` | Scryfall の API |
 
-HTML 方式の見本は、種類とコストの検索欄、両面のカード、名前からの検索、構築の決まりまで入っています。設定と HTML を並べて読むと、どこを読んでいるかが分かります。架空の見本の応答は動かないファイルなので、条件を入れても絞り込まれません。
+HTML 方式と JSON 方式の見本は、同じ 3 枚のカードを、それぞれの方式で読みます。種類とコストの検索欄、両面のカード、名前からの検索、構築の決まりまで入っています。JSON 方式の見本には、取得元から読む選択肢と並び順もあります。設定と応答を並べて読むと、どこを読んでいるかが分かります。架空の見本の応答は動かないファイルなので、条件を入れても絞り込まれません。送る要求は、7.5 節の表で確かめられます。
+
+AI エージェントに作ってもらうときは、[AI エージェントに設定を作ってもらうとき](AI-GUIDE.md)を渡してください。
 
 ## 2. 作り始める
 
@@ -524,6 +527,25 @@ JSON 方式は `api` の中に書きます。7.1〜7.3 節の例にある項目�
 
 取得元が 429（要求が多すぎる）を返すと、アプリはその取得元への通信をしばらく止めます。
 
+### 7.5 入力と、送る検索式の例
+
+`sources/example-json/` の見本で、検索欄の入力から送られる引数です。`page` は、どの検索でも付きます。
+
+| 入力 | `q`（検索式） | 使っている書き方 |
+| --- | --- | --- |
+| 何も入れない | （空） | `skipEmpty: false` なので送る |
+| カード名「赤い 竜」 | `name:赤い name:竜` | `split: "words"` |
+| 種類「道具」 | `type:道具` | `operator` だけ |
+| 種類「生き物」「道具」 | `(type:生き物 OR type:道具)` | 複数の値は `or` でつなぐ |
+| コスト 2〜5 | `cost>=2 cost<=5` | `rangeInput` と `comparator` |
+| 両面のカードだけ | `is:double` | チェックボックスと `value` |
+| セット「first」と、カード名「竜」 | `name:竜 set:first` | 条件は `queryFields` の順に並ぶ |
+| 名前からの検索「赤い竜」 | `name="赤い竜"` | `nameLookup` と `quote: true` |
+
+並び順は、検索式ではなく別の引数で送ります（`requestFields`）。「コストの小さい順」なら `sort=cost_asc` です。
+
+自分の設定でも、同じ表を作ってからブラウザで URL を開くと、アプリに取り込む前に検索式を確かめられます。
+
 ## 8. 画面の設定
 
 ### 8.1 search-form.json
@@ -669,5 +691,23 @@ sources/
 - **公開した版の中身は変えないでください。** 一度その版を見たアプリは、中身が変わると受け付けません。直すときは `version` を上げた新しいフォルダを足します。
 - 問題のある版は、消さずに `"withdrawn": "理由"` を書いて取り下げます。新しく選べなくなり、使っている人には知らせが出ます。
 - 公開の前に、手元からの取り込みで検査に通ることを確かめてください。
+
+### 10.1 カタログを作る道具
+
+[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `tools/catalog.mjs` で、上のファイルを作れます。Node.js 20 以降が必要です。ファイル 1 つで動くので、自分のリポジトリに写して使います。
+
+```bash
+node catalog.mjs init my-catalog 私の設定集              # 最初の 1 回。catalog.json と .gitattributes を作る
+node catalog.mjs add ./my-cards --notes 最初の版         # 設定のフォルダを、新しい版として足す
+node catalog.mjs check                                   # 一覧・版・ハッシュが合っているかを確かめる
+node catalog.mjs check --since origin/main               # 公開した版を変えていないかも確かめる
+```
+
+- `add` は、`metadata.json` の `version` のフォルダを作って 5 ファイルを写し、ハッシュを計算して、2 つの一覧を直します。元のフォルダは変えません。
+- 設定を直したら、`version` を上げてからもう一度 `add` します。同じ版や古い版、`identity` を変えた設定は足せません。
+- カタログの中のフォルダの名前は、設定のフォルダの名前になります。半角の英数字でないときは、`--folder my-cards` で決めます。
+- `check --since` には、公開済みの内容を指すコミットかブランチを書きます。
+- 改行コードが変わるとハッシュが合わなくなります。`add` は LF にそろえて写し、`init` は Git に変換させない `.gitattributes` を作ります。
+- 5 ファイルの中身の検査はしません。公開の前に、アプリに取り込んで確かめてください。
 
 例として、[UniDekK-configs](https://github.com/r6820/UniDekK-configs) の `sample-catalog.json` と `sources/` があります。

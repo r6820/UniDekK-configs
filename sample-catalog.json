@@ -15,6 +15,12 @@
       "name": "HTML 方式の見本（架空）",
       "description": "HTML のページから読む設定の書き方の見本",
       "versionsUrl": "sources/example-html/versions.json"
+    },
+    {
+      "id": "example-json",
+      "name": "JSON 方式の見本（架空）",
+      "description": "JSON の API から読む設定の書き方の見本",
+      "versionsUrl": "sources/example-json/versions.json"
     }
   ]
 }

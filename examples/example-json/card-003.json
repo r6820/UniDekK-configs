@@ -1,0 +1,25 @@
+{
+  "id": "003",
+  "name": "昼の狼 / 夜の狼",
+  "set": "second",
+  "type": "エクストラ・両面",
+  "cost": 3,
+  "faces": [
+    {
+      "name": "昼の狼",
+      "text": "夜になったら裏返す。",
+      "images": {
+        "small": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-front.png",
+        "large": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-front.png"
+      }
+    },
+    {
+      "name": "夜の狼",
+      "text": "昼になったら裏返す。",
+      "images": {
+        "small": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-back.png",
+        "large": "https://raw.githubusercontent.com/r6820/UniDekK-configs/main/examples/example-html/card-003-back.png"
+      }
+    }
+  ]
+}
