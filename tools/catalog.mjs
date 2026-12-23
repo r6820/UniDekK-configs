@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 const FILES = [
@@ -202,6 +202,8 @@ function check(catalogPath, since) {
     }
   }
   const ids = new Set()
+  /** 設定の id → 今の版の一覧。フォルダの名前が変わっても、公開した版と比べられるようにする。 */
+  const histories = new Map()
   let count = 0
   for (const source of catalog.sources)
     attempt(() => {
@@ -217,6 +219,7 @@ function check(catalogPath, since) {
         fail(`${source.versionsUrl}: sourceId がカタログの id と違います。`)
       if (!Array.isArray(history.versions) || !history.versions.length)
         fail(`${source.versionsUrl}: 版がありません。`)
+      histories.set(source.id, history.versions)
       const seen = new Set()
       const identities = new Set()
       for (const item of history.versions)
@@ -256,39 +259,67 @@ function check(catalogPath, since) {
           identities.add(identityOf(readJson(join(directory, 'scraping.json'))))
         })
       if (identities.size > 1) fail(`${source.name}: identity が版によって違います。`)
-      if (since) attempt(() => checkPublished(versionsPath, history, since, source.name))
     })
+  if (since) attempt(() => checkPublished(catalogPath, since, ids, histories, attempt))
   if (problems.length) fail(problems.map((problem) => `- ${problem}`).join('\n'))
   console.log(`問題ありません: 設定 ${catalog.sources.length} 件、版 ${count} 件`)
 }
 
-/** 前のコミットの一覧にあった版が、消えたり変わったりしていないかを確かめる。 */
-function checkPublished(versionsPath, history, since, name) {
-  const cwd = dirname(versionsPath)
+/** 前のコミットのカタログにあった設定と版が、消えたり変わったりしていないかを確かめる。 */
+function checkPublished(catalogPath, since, ids, histories, attempt) {
   const git = (...args) =>
-    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    execFileSync('git', args, {
+      cwd: dirname(catalogPath),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore']
+    })
   try {
     git('rev-parse', '--verify', `${since}^{commit}`)
   } catch {
     fail(`git のコミット ${since} が見つかりません。`)
   }
-  let text
-  try {
-    text = git('show', `${since}:./${basename(versionsPath)}`)
-  } catch {
-    return // そのときには無かった設定。
+  const show = (path) => {
+    try {
+      return git('show', `${since}:./${path}`)
+    } catch {
+      return undefined
+    }
   }
-  for (const old of parse(text, `${since} の versions.json`).versions) {
-    const now = history.versions.find((item) => item.version === old.version)
-    if (!now)
-      fail(
-        `${name} v${old.version}: 公開した版が消えています。取り下げるときは、消さずに withdrawn を書いてください。`
-      )
-    if (FILES.some((file) => now.sha256?.[file] !== old.sha256?.[file]))
-      fail(
-        `${name} v${old.version}: 公開した版の中身が変わっています。戻して、新しい版を足してください。`
-      )
+  const catalogName = basename(catalogPath)
+  const text = show(catalogName)
+  if (text === undefined) {
+    console.log(`${since} には ${catalogName} が無いので、公開した版とは比べていません。`)
+    return
   }
+  const { sources } = parse(text, `${since} の ${catalogName}`)
+  if (!Array.isArray(sources)) fail(`${since} の ${catalogName}: sources の配列がありません。`)
+  for (const source of sources)
+    attempt(() => {
+      if (!ids.has(source.id))
+        fail(
+          `${source.name}（${source.id}）: 公開した設定がカタログから消えています。取り下げるときは、消さずに、すべての版に withdrawn を書いてください。`
+        )
+      const versions = histories.get(source.id)
+      if (!versions) return // 今の版の一覧が読めないことは、もう知らせている。
+      const label = `${since} の ${source.versionsUrl}`
+      const old = show(posix.normalize(inside('', source.versionsUrl, label).replaceAll('\\', '/')))
+      if (old === undefined) fail(`${label}: ファイルがありません。`)
+      const published = parse(old, label).versions
+      if (!Array.isArray(published)) fail(`${label}: 版がありません。`)
+      for (const { version, sha256 } of published)
+        attempt(() => {
+          const now = versions.find((item) => item.version === version)
+          if (!now)
+            fail(
+              `${source.name} v${version}: 公開した版が消えています。取り下げるときは、消さずに withdrawn を書いてください。`
+            )
+          if (FILES.some((file) => now.sha256?.[file] !== sha256?.[file]))
+            fail(
+              `${source.name} v${version}: 公開した版の中身が変わっています。戻して、新しい版を足してください。`
+            )
+        })
+    })
 }
 
 try {

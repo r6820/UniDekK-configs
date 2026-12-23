@@ -63,10 +63,10 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 
 サンプルの `example-cards`・`example-html`・`example-json` は見本専用の ID です。
 
-設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。デッキの統計と構築の決まりは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v2/](schemas/v2/) にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
+設定の作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（UniDekK 0.2.0 以降の「新しい設定を作る」で、ひな形のファイル一式を作れます）。デッキの統計と構築の決まりは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v2/](schemas/v2/) にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。作った設定は、アプリに取り込む前に [tools/validate.mjs](tools/validate.mjs) で検査できます（[使い方](docs/AUTHORING.md#33-アプリの外で検査する)）。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
 
 ## ライセンス
 
-このリポジトリの設定ファイル・サンプル・説明は [MIT ライセンス](LICENSE) です。改変して自分の設定として公開することもできます。そのときは、元の著作権表示とライセンスの文を残してください。
+このリポジトリの設定ファイル・サンプル・道具・説明は [MIT ライセンス](LICENSE) です。改変して自分の設定として公開することもできます。そのときは、元の著作権表示とライセンスの文を残してください。`tools/validate.mjs` には、MIT ライセンスの [zod](https://github.com/colinhacks/zod) が入っています。
 
 設定を使って外部の取得元から取得するカード情報・画像・名称などの権利は、それぞれの権利者にあります。このライセンスは、それらの利用を許可するものではありません。
