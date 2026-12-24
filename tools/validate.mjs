@@ -218,11 +218,12 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, upgrades, NewerConfigFormatError, isObject;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 3;
+    CONFIG_SCHEMA_VERSION = 4;
     upgrades = {
       // 2 で metadata.json に notice を足した。1 の設定はそのまま読める。
       1: (config2) => config2,
-      2: (config2) => config2
+      2: (config2) => config2,
+      3: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -238,7 +239,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.5.0";
+    version = "0.5.3";
   }
 });
 
@@ -13064,11 +13065,20 @@ var init_deckRules = __esm({
 });
 
 // src/shared/schemas/config.ts
+function isListField(field) {
+  return !!field && typeof field === "object" && Object.hasOwn(field, "fields");
+}
 function createDeckRulesConfigSchema(source) {
   const fields = source.sourceType === "json" ? source.api.detailFields : source.detail.parser.fields;
   return deckRulesSchema.superRefine((rules, ctx) => {
     for (const [name, attribute] of Object.entries(rules.attributes)) {
-      if (!Object.hasOwn(fields, attribute.field))
+      if (isListField(fields[attribute.field]))
+        ctx.addIssue({
+          code: "custom",
+          path: ["attributes", name, "field"],
+          message: `一覧の項目「${attribute.field}」は属性に指定できません。`
+        });
+      else if (!Object.hasOwn(fields, attribute.field))
         ctx.addIssue({
           code: "custom",
           path: ["attributes", name, "field"],
@@ -13187,7 +13197,7 @@ function createSearchFormConfigSchema(source) {
 function validateSiteConfig(data) {
   return siteConfigSchema.safeParse(data);
 }
-var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiFieldSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
+var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, htmlListFieldSchema, htmlPlainFieldSchema, htmlDetailFieldSchema, detailConfigV3Schema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiFieldSchema, jsonListFieldSchema, jsonDetailFieldSchema, apiSourceConfigBaseSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigV3Schema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigV3Schema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
 var init_config = __esm({
   "src/shared/schemas/config.ts"() {
     init_zod();
@@ -13258,13 +13268,42 @@ var init_config = __esm({
         ctx.addIssue({ code: "custom", path: ["regex"], message: "正規表現が不正です。" });
       }
     });
-    detailConfigSchema = external_exports.strictObject({
+    htmlListFieldSchema = external_exports.strictObject({
+      containerSelector: cssSelectorSchema.min(1, "一覧の要素を選ぶ CSS セレクタを書いてください。"),
+      fields: external_exports.record(external_exports.string(), fieldExtractionConfigSchema)
+    }).superRefine(({ fields }, ctx) => {
+      const check2 = (field, path2) => {
+        if (field.source?.trimStart().startsWith("$card."))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path2, "source"],
+            message: "一覧の中では $card. を使えません。"
+          });
+        field.strategies?.forEach(
+          (strategy, index) => check2(strategy, [...path2, "strategies", index])
+        );
+      };
+      for (const [name, field] of Object.entries(fields)) check2(field, ["fields", name]);
+    });
+    htmlPlainFieldSchema = fieldExtractionConfigSchema.extend({
+      containerSelector: external_exports.never().optional(),
+      fields: external_exports.never().optional()
+    });
+    htmlDetailFieldSchema = external_exports.union([htmlPlainFieldSchema, htmlListFieldSchema], {
+      error: "詳細の項目の読み方か、containerSelector と fields で一覧の読み方を書いてください。一覧は入れ子にできません。"
+    });
+    detailConfigV3Schema = external_exports.strictObject({
       idFromUrl: idFromUrlSchema.optional(),
       headers: external_exports.record(external_exports.string(), external_exports.string()).optional(),
       parser: external_exports.strictObject({
         containerSelector: cssSelectorSchema,
         postProcess: postProcessConfigSchema.optional(),
         fields: external_exports.record(external_exports.string(), fieldExtractionConfigSchema)
+      })
+    });
+    detailConfigSchema = detailConfigV3Schema.extend({
+      parser: detailConfigV3Schema.shape.parser.extend({
+        fields: external_exports.record(external_exports.string(), htmlDetailFieldSchema)
       })
     });
     queryModeSchema = external_exports.strictObject({
@@ -13328,7 +13367,26 @@ var init_config = __esm({
       ],
       { error: '値には読み取る場所の文字列か、{ "url": "cards/{id}" } の形で書いてください。' }
     );
-    apiSourceConfigSchema = external_exports.strictObject({
+    jsonListFieldSchema = external_exports.strictObject({
+      list: external_exports.string().min(1, "一覧を読み取る場所を書いてください。"),
+      fields: external_exports.record(external_exports.string(), apiFieldSchema)
+    }).superRefine(({ fields }, ctx) => {
+      for (const [name, field] of Object.entries(fields)) {
+        const paths = typeof field === "string" ? [field] : [...field.url.matchAll(/\{([^{}]+)\}/gu)].map((match) => match[1]);
+        if (paths.some(
+          (path2) => path2.split("|").some((candidate) => candidate.trim().startsWith("$card."))
+        ))
+          ctx.addIssue({
+            code: "custom",
+            path: typeof field === "string" ? ["fields", name] : ["fields", name, "url"],
+            message: "一覧の中では $card. を使えません。"
+          });
+      }
+    });
+    jsonDetailFieldSchema = external_exports.union([apiFieldSchema, jsonListFieldSchema], {
+      error: "読み取る場所、URL の組み立て、または list と fields で一覧の読み方を書いてください。一覧は入れ子にできません。"
+    });
+    apiSourceConfigBaseSchema = external_exports.strictObject({
       searchPath: external_exports.string(),
       response: external_exports.strictObject({
         listPath: external_exports.string().min(1),
@@ -13399,8 +13457,7 @@ var init_config = __esm({
       // 特定のパスだけ上限が厳しい API のための、パスごとの最小間隔。
       pathIntervalsMs: external_exports.record(external_exports.string().startsWith("/"), external_exports.number().nonnegative()).optional(),
       cacheTtlMs: external_exports.number().nonnegative().optional(),
-      cardFields: external_exports.record(external_exports.string(), apiFieldSchema),
-      detailFields: external_exports.record(external_exports.string(), apiFieldSchema)
+      cardFields: external_exports.record(external_exports.string(), apiFieldSchema)
     }).superRefine((api, ctx) => {
       const issue2 = (field, message) => ctx.addIssue({ code: "custom", path: [field], message });
       if (api.pagination && api.pageSize === void 0)
@@ -13427,6 +13484,9 @@ var init_config = __esm({
             message: "検索語とページの引数は専用の宣言で指定してください。"
           });
       }
+    });
+    apiSourceConfigSchema = apiSourceConfigBaseSchema.safeExtend({
+      detailFields: external_exports.record(external_exports.string(), jsonDetailFieldSchema)
     });
     valueLabelsSchema = external_exports.record(external_exports.string(), external_exports.string().min(1)).optional();
     variantPresentationSchema = external_exports.strictObject({
@@ -13524,6 +13584,14 @@ var init_config = __esm({
       api: apiSourceConfigSchema,
       variants: jsonVariantsSchema.optional()
     });
+    scrapingConfigV3Schema = external_exports.discriminatedUnion("sourceType", [
+      htmlSourceConfigSchema.extend({ detail: detailConfigV3Schema }),
+      jsonSourceConfigSchema.extend({
+        api: apiSourceConfigBaseSchema.safeExtend({
+          detailFields: external_exports.record(external_exports.string(), apiFieldSchema)
+        })
+      })
+    ]);
     scrapingConfigSchema = external_exports.discriminatedUnion("sourceType", [htmlSourceConfigSchema, jsonSourceConfigSchema]).superRefine((config2, ctx) => {
       for (const [name, source] of Object.entries(config2.optionSources ?? {})) {
         const url2 = URL.canParse(source.path, config2.baseUrl) ? new URL(source.path, config2.baseUrl) : void 0;
@@ -13535,8 +13603,26 @@ var init_config = __esm({
           });
       }
       const fields = config2.sourceType === "json" ? config2.api.cardFields : config2.search.resultParser.fields;
+      const details = config2.sourceType === "json" ? config2.api.detailFields : config2.detail.parser.fields;
+      const rejectList = (field, path2) => {
+        if (!isListField(details[field])) return false;
+        ctx.addIssue({ code: "custom", path: path2, message: `一覧の項目「${field}」は指定できません。` });
+        return true;
+      };
+      for (const field of ["name", "imageUrl"]) {
+        if (isListField(details[field]))
+          ctx.addIssue({
+            code: "custom",
+            path: [
+              ...config2.sourceType === "json" ? ["api", "detailFields"] : ["detail", "parser", "fields"],
+              field
+            ],
+            message: `${field} は一覧にできません。`
+          });
+      }
       for (const [index, field] of (config2.identity ?? ["cardId"]).entries()) {
         const generated = config2.sourceType === "json" && field === "cardId";
+        if (rejectList(field, ["identity", index])) continue;
         if (!generated && !Object.hasOwn(fields, field))
           ctx.addIssue({
             code: "custom",
@@ -13549,6 +13635,7 @@ var init_config = __esm({
         const variantFields = config2.sourceType === "json" ? { ...fields, ...config2.variants?.fields } : fields;
         for (const section of ["displayFields", "filters", "marks"]) {
           variants[section]?.forEach(({ field }, index) => {
+            if (rejectList(field, ["variants", section, index, "field"])) return;
             if (!Object.hasOwn(variantFields, field))
               ctx.addIssue({
                 code: "custom",
@@ -13559,7 +13646,7 @@ var init_config = __esm({
         }
         if (config2.sourceType === "json" && config2.variants) {
           const field = config2.variants.urlField;
-          if (!Object.hasOwn(config2.api.cardFields, field) && !Object.hasOwn(config2.api.detailFields, field))
+          if (!rejectList(field, ["variants", "urlField"]) && !Object.hasOwn(config2.api.cardFields, field) && !Object.hasOwn(config2.api.detailFields, field))
             ctx.addIssue({
               code: "custom",
               path: ["variants", "urlField"],
@@ -13742,7 +13829,7 @@ var init_config = __esm({
       /** 5 ファイルの形式の番号。外から来たものは upgradeConfigFormat で直してから検証する。開発用の同梱は公開時の番号のまま通す */
       configSchemaVersion: external_exports.number().refine(isReadableConfigFormat, "対応していないプラグインの形式です。")
     });
-    cardEditorConfigSchema = external_exports.strictObject({
+    cardEditorConfigV3Schema = external_exports.strictObject({
       numberFields: external_exports.record(
         external_exports.string(),
         external_exports.strictObject({
@@ -13772,6 +13859,26 @@ var init_config = __esm({
       /** 複数行で編集する項目と、その行数 */
       multiline: external_exports.record(external_exports.string(), external_exports.number().int().min(1)).optional()
     });
+    cardEditorConfigSchema = cardEditorConfigV3Schema.extend({
+      listFields: external_exports.record(
+        external_exports.string(),
+        external_exports.strictObject(
+          {
+            heading: external_exports.array(external_exports.string().min(1, "一覧の中の項目名を書いてください。"), {
+              error: "heading には見出しに並べる項目名の配列を書いてください。"
+            }).optional(),
+            body: external_exports.array(external_exports.string().min(1, "一覧の中の項目名を書いてください。"), {
+              error: "body には本文に並べる項目名の配列を書いてください。"
+            }).optional(),
+            labels: external_exports.record(external_exports.string(), external_exports.string({ error: "表示名は文字列で書いてください。" }), {
+              error: "labels には値と表示名の対応を書いてください。"
+            }).optional()
+          },
+          { error: "一覧の見せ方は heading・body・labels で指定してください。" }
+        ),
+        { error: "listFields には一覧の項目名と見せ方の対応を書いてください。" }
+      ).optional()
+    });
     siteConfigSchema = external_exports.strictObject({
       scraping: scrapingConfigSchema,
       searchForm: searchFormConfigSchema,
@@ -13795,6 +13902,28 @@ var init_config = __esm({
             });
       }
       const details = site.scraping.sourceType === "json" ? site.scraping.api.detailFields : site.scraping.detail.parser.fields;
+      for (const [name, display] of Object.entries(site.cardEditor.listFields ?? {})) {
+        const list = details[name];
+        const path2 = ["cardEditor", "listFields", name];
+        if (!isListField(list)) {
+          ctx.addIssue({
+            code: "custom",
+            path: path2,
+            message: `scraping.json の詳細に一覧の項目「${name}」がありません。`
+          });
+          continue;
+        }
+        for (const part of ["heading", "body"]) {
+          display[part]?.forEach((field, index) => {
+            if (!Object.hasOwn(list.fields, field))
+              ctx.addIssue({
+                code: "custom",
+                path: [...path2, part, index],
+                message: `一覧の fields に「${field}」がありません。`
+              });
+          });
+        }
+      }
       for (const section of [
         "labels",
         "readonlyFields",
@@ -13976,9 +14105,63 @@ function format3Fields(scraping) {
   }
   return fields;
 }
+function format4Fields(raw) {
+  const fields = [];
+  const scraping = record2(raw.scraping);
+  const api = record2(scraping?.api);
+  const parser = record2(record2(scraping?.detail)?.parser);
+  for (const [entries, prefix, key] of [
+    [record2(api?.detailFields), ["api", "detailFields"], "list"],
+    [record2(parser?.fields), ["detail", "parser", "fields"], "containerSelector"]
+  ]) {
+    for (const [name, field] of Object.entries(entries ?? {})) {
+      if (Object.hasOwn(record2(field) ?? {}, key)) fields.push(["scraping", ...prefix, name]);
+    }
+  }
+  for (const [name, field] of Object.entries(record2(scraping?.optionSources) ?? {})) {
+    const source = record2(field);
+    if (source?.type !== "json") continue;
+    const prefix = ["scraping", "optionSources", name];
+    const usesElement = (path2) => typeof path2 === "string" && path2.split("|").some((candidate) => candidate.trim() === "$");
+    if (usesElement(source.valuePath)) fields.push([...prefix, "valuePath"]);
+    for (const key of ["labelParts", "exclude"]) {
+      const parts = source[key];
+      if (Array.isArray(parts))
+        parts.forEach((part, index) => {
+          if (usesElement(record2(part)?.path)) fields.push([...prefix, key, String(index), "path"]);
+        });
+    }
+  }
+  if (Object.hasOwn(record2(raw.cardEditor) ?? {}, "listFields"))
+    fields.push(["cardEditor", "listFields"]);
+  return fields;
+}
+function specificIssues(issue2) {
+  if (issue2.code !== "invalid_union") return [issue2];
+  const matching = issue2.errors.filter(
+    (errors) => !errors.some(
+      (error2) => error2.code === "unrecognized_keys" || error2.code === "invalid_type" && (error2.path.length === 0 || error2.expected === "never")
+    )
+  );
+  if (matching.length !== 1) return [issue2];
+  return matching[0].flatMap(
+    (error2) => specificIssues({ ...error2, path: [...issue2.path, ...error2.path] })
+  );
+}
 function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
-  if (Number(record2(raw.metadata)?.configSchemaVersion) < 3) {
+  const version3 = Number(record2(raw.metadata)?.configSchemaVersion);
+  if (version3 < 4) {
+    const fields = format4Fields(raw);
+    if (fields.length) {
+      const message = "形式 4 の書き方が使われています。metadata.json の configSchemaVersion を 4 にしてください。";
+      throw new ConfigCheckError(
+        `${message}該当する場所：${fields.map(issueLocation).join("、")}`,
+        fields.map((path2) => configProblem(path2, message))
+      );
+    }
+  }
+  if (version3 < 3) {
     const fields = format3Fields(record2(raw.scraping));
     if (fields.length) {
       const message = `形式 3 の書き方が使われています。metadata.json の configSchemaVersion を 3 にしてください。scraping.json の該当する場所：${fields.join("、")}`;
@@ -13992,7 +14175,7 @@ function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   if (!result.success) {
     const issues = [
       ...new Map(
-        result.error.issues.map(({ path: path2, message }) => [
+        result.error.issues.flatMap(specificIssues).map(({ path: path2, message }) => [
           JSON.stringify([path2, message]),
           { path: path2.map(String), message }
         ])

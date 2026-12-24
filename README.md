@@ -66,7 +66,7 @@ https://raw.githubusercontent.com/r6820/UniDekK-configs/main/sample-catalog.json
 
 サンプルの `example-cards`・`example-html`・`example-json`・`example-json-params` はサンプル専用の ID です。
 
-プラグインの作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（アプリの「新しいプラグインを作る」で、テンプレートのファイル一式を作れます。0.4.9 までは「新しい設定を作る」）。デッキの統計と構築ルールは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v3/](schemas/v3/)（プラグインの形式 3。UniDekK 0.5.0 以降）と [schemas/v2/](schemas/v2/)（形式 2。0.3.0 以降）にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。作ったプラグインは、アプリに追加する前に [tools/validate.mjs](tools/validate.mjs) で検査できます（[使い方](docs/AUTHORING.md#33-アプリの外で検査する)）。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
+プラグインの作り方は [docs/AUTHORING.md](docs/AUTHORING.md) にあります（アプリの「新しいプラグインを作る」で、テンプレートのファイル一式を作れます。0.4.9 までは「新しい設定を作る」）。デッキの統計と構築ルールは [docs/DECK-RULES.md](docs/DECK-RULES.md)、エディタで使う JSON Schema は [schemas/v4/](schemas/v4/)（プラグインの形式 4。UniDekK 0.5.3 以降）・[schemas/v3/](schemas/v3/)（形式 3。0.5.0 以降）・[schemas/v2/](schemas/v2/)（形式 2。0.3.0 以降）にあります。AI エージェントに作ってもらうときは [docs/AI-GUIDE.md](docs/AI-GUIDE.md) を渡してください。作ったプラグインは、アプリに追加する前に [tools/validate.mjs](tools/validate.mjs) で検査できます（[使い方](docs/AUTHORING.md#33-アプリの外で検査する)）。自分のカタログは [tools/catalog.mjs](tools/catalog.mjs) で作れます（[使い方](docs/AUTHORING.md#101-カタログを作る道具)）。
 
 ## ライセンス
 
