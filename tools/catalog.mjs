@@ -274,8 +274,29 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
-  writeJson(versionsPath, history)
-  writeJson(catalogPath, catalog)
+  // 一覧に書けなければ、足したバージョンを戻す。残すと、直した後にやり直せない。
+  const before = [versionsPath, catalogPath].map((path) => [
+    path,
+    existsSync(path) ? readFileSync(path) : undefined
+  ])
+  const written = []
+  try {
+    for (const [path, value] of [
+      [versionsPath, history],
+      [catalogPath, catalog]
+    ]) {
+      writeJson(path, value)
+      written.push(path)
+    }
+  } catch (error) {
+    for (const [path, bytes] of before)
+      if (written.includes(path)) {
+        if (bytes) writeFileSync(path, bytes)
+        else rmSync(path, { force: true })
+      }
+    rmSync(target, { recursive: true, force: true })
+    throw error
+  }
   console.log(`${name} v${version} を足しました: ${relative(process.cwd(), target)}`)
 }
 
