@@ -114,6 +114,12 @@ function valueKind(field) {
   if (field.type === "checkbox" || field.type === "checkboxWithLabel") return "boolean";
   return void 0;
 }
+function canBuildTerm(field, config2) {
+  if (!field) return false;
+  const kind = valueKind(field);
+  if (config2.raw) return kind === void 0;
+  return config2.value === void 0 || kind === "boolean" || field.type === "toggleButton";
+}
 function formInputs(form) {
   const inputs = /* @__PURE__ */ new Map();
   const add = (field) => {
@@ -149,7 +155,16 @@ function configWarnings({
   if (scraping.sourceType !== "json") return warnings;
   const { query, queryFields, fixedQuery = [], requestFields = {} } = scraping.api;
   const inputs = formInputs(searchForm);
-  if (query?.skipEmpty && !fixedQuery.join(query.syntax.conditionJoin) && !Object.keys(queryFields ?? {}).some((name) => inputs.has(name)))
+  if (!Object.hasOwn(scraping.api.cardFields, "detailUrl"))
+    warnings.push({
+      code: "DETAIL_URL_NOT_DECLARED",
+      file: "scraping.json",
+      path: ["api", "cardFields"],
+      message: "detailUrl がないので、検索結果のカードの詳細を開けません。カードの詳細の URL の場所を書いてください。"
+    });
+  if (query?.skipEmpty && !fixedQuery.join(query.syntax.conditionJoin) && !Object.entries(queryFields ?? {}).some(
+    ([name, config2]) => canBuildTerm(inputs.get(name), config2)
+  ))
     warnings.push({
       code: "EMPTY_QUERY_ALWAYS_SKIPPED",
       file: "scraping.json",
@@ -197,6 +212,30 @@ var init_configWarnings = __esm({
 });
 
 // src/shared/schemas/configFormat.ts
+function mapJsonOptions(scraping, map2) {
+  if (!isObject(scraping.optionSources)) return {};
+  return {
+    optionSources: Object.fromEntries(
+      Object.entries(scraping.optionSources).map(([name, source]) => [
+        name,
+        mapObject(source, (source2) => source2.type === "json" ? map2(source2) : {})
+      ])
+    )
+  };
+}
+function keepDollarElement(source) {
+  const path2 = (value) => typeof value === "string" ? value.split("|").map((candidate) => candidate.trim() === "$" ? DOLLAR_PROPERTY : candidate).join("|") : value;
+  const parts = (key) => Array.isArray(source[key]) ? {
+    [key]: source[key].map(
+      (part) => mapObject(part, ({ path: value }) => value === void 0 ? {} : { path: path2(value) })
+    )
+  } : {};
+  return {
+    ...source.valuePath === void 0 ? {} : { valuePath: path2(source.valuePath) },
+    ...parts("labelParts"),
+    ...parts("exclude")
+  };
+}
 function isReadableConfigFormat(version3) {
   return Number.isInteger(version3) && version3 >= 1 && version3 <= CONFIG_SCHEMA_VERSION;
 }
@@ -215,15 +254,34 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
   }
   return result;
 }
-var CONFIG_SCHEMA_VERSION, upgrades, NewerConfigFormatError, isObject;
+var CONFIG_SCHEMA_VERSION, isObject, DOLLAR_PROPERTY, mapObject, keepDollarList, upgrades, NewerConfigFormatError;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
     CONFIG_SCHEMA_VERSION = 5;
+    isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+    DOLLAR_PROPERTY = "$\0";
+    mapObject = (value, map2) => isObject(value) ? { ...value, ...map2(value) } : value;
+    keepDollarList = (source) => source.listPath === "$" ? { listPath: "$|$" } : {};
     upgrades = {
       // 2 で metadata.json に notice を足した。1 の設定はそのまま読める。
       1: (config2) => config2,
-      2: (config2) => config2,
-      3: (config2) => config2,
+      // 3 で listPath の「$」を応答の全体にした。
+      2: (config2) => ({
+        ...config2,
+        scraping: mapObject(config2.scraping, (scraping) => ({
+          ...scraping.sourceType === "json" && isObject(scraping.api) ? {
+            api: mapObject(scraping.api, (api) => ({
+              response: mapObject(api.response, keepDollarList)
+            }))
+          } : {},
+          ...mapJsonOptions(scraping, keepDollarList)
+        }))
+      }),
+      // 4 で選択肢のパスの「$」を要素そのものにした。
+      3: (config2) => ({
+        ...config2,
+        scraping: mapObject(config2.scraping, (scraping) => mapJsonOptions(scraping, keepDollarElement))
+      }),
       // 5 で deck-rules.json の区分に create と defaultTarget を足した。無ければ枚数の決まりから決める。
       4: (config2) => config2
     };
@@ -233,7 +291,6 @@ var init_configFormat = __esm({
         this.name = "NewerConfigFormatError";
       }
     };
-    isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
   }
 });
 

@@ -191,6 +191,7 @@ node validate.mjs ./my-cards
 
 | `code` | 内容 |
 | --- | --- |
+| `DETAIL_URL_NOT_DECLARED` | JSON 方式の `cardFields` に `detailUrl` が無いので、カードの詳細を開けない（7.2 節。UniDekK 0.6.1 の道具から） |
 | `EMPTY_QUERY_ALWAYS_SKIPPED` | 検索式がいつも空なのに `skipEmpty` が `true` なので、検索が 1 度も送られない（7.6 節） |
 | `REQUEST_FIELD_ARRAY_NOT_SENT` | 複数選べる項目を `requestFields` で送ろうとしている。その条件は送られない（7.6 節） |
 | `REQUEST_FIELD_BOOLEAN_NOT_SENT` | チェックボックスを `requestFields` で送るのに、`values` に `"true"` が無い。チェックを付けても送られない（7.6 節） |
