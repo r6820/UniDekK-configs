@@ -11,7 +11,16 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -23,6 +32,8 @@ const FILES = [
   'deck-rules.json'
 ]
 const ID = /^[a-z0-9][a-z0-9_-]{0,127}$/
+/** Windows でフォルダの名前にできない ID。アプリも受け付けない。 */
+const RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/
 const FOLDER = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const HASH = /^[a-f0-9]{64}$/
@@ -57,10 +68,62 @@ function compareVersions(a, b) {
   return 0
 }
 
-/** 一覧の中の相対パス。外へ出るものは受け付けない。 */
+const isId = (value) => typeof value === 'string' && ID.test(value) && !RESERVED.test(value)
+
+/** アプリが一覧を読むときと同じ、文の長さの検査。 */
+function checkText(value, label, max, required = false) {
+  if (value === undefined && !required) return
+  if (typeof value !== 'string' || value.length > max || (required && !value))
+    fail(
+      `${label} は、${required ? '1〜' : ''}${max} 文字${required ? '' : 'まで'}の文字列で書いてください。`
+    )
+}
+function checkSource(source) {
+  if (!isId(source.id)) fail(`${source.name}: id の形が正しくありません。`)
+  checkText(source.name, `${source.id} の name`, 300, true)
+  checkText(source.description, `${source.name} の description`, 8000)
+  if (String(source.versionsUrl).endsWith('/'))
+    fail(`${source.name}: versionsUrl には、フォルダでなくファイルを書いてください。`)
+}
+function checkVersion(item, label) {
+  if (!VERSION.test(item.version) || item.version.length > 128)
+    fail(`${label}: version は 0.1.0 の形で書いてください。`)
+  if (!Number.isInteger(item.configSchemaVersion) || item.configSchemaVersion < 1)
+    fail(`${label}: configSchemaVersion は 1 以上の整数で書いてください。`)
+  checkText(item.releaseNotes, `${label} の releaseNotes`, 8000)
+  if (item.withdrawn !== undefined)
+    checkText(item.withdrawn, `${label} の withdrawn（取り下げた理由）`, 1000, true)
+  if (
+    Object.entries(item.sha256 ?? {}).some(
+      ([name, value]) => name.length > 200 || !HASH.test(value)
+    )
+  )
+    fail(`${label}: sha256 の形が正しくありません。`)
+}
+function checkCount(list, label) {
+  if (list.length > 2000) fail(`${label}: 2000 件までです。`)
+}
+
+/** シンボリックリンク（Windows のジャンクションも）は、指す先がフォルダの外かもしれないので使わない。 */
+function refuseLink(path) {
+  if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
+    fail(`${path}: リンクは使えません。実物のファイルかフォルダを置いてください。`)
+}
+
+/** 一覧の中の相対パスを、base の下の場所にする。外へ出るものは受け付けない。 */
 function inside(base, path, label) {
+  let current = base
+  for (const part of relativePath(path, label).split('/')) {
+    current = join(current, part)
+    refuseLink(current)
+  }
+  return current
+}
+
+function relativePath(path, label) {
   if (
     typeof path !== 'string' ||
+    path.length > 1000 ||
     !/^(?:\.\/)?(?:[A-Za-z0-9_.+-]+\/)*[A-Za-z0-9_.+-]+\/?$/.test(path) ||
     path
       .replace(/^\.\//, '')
@@ -68,19 +131,24 @@ function inside(base, path, label) {
       .some((part) => part === '.' || part === '..')
   )
     fail(`${label}: 相対パスの形が正しくありません（${path}）。`)
-  return join(base, path)
+  return posix.normalize(path).replace(/\/$/, '')
 }
 
 function readCatalog(path) {
+  refuseLink(path)
   const catalog = readJson(path, basename(path))
   if (catalog.schemaVersion !== 1) fail(`${basename(path)}: schemaVersion は 1 にしてください。`)
+  if (!isId(catalog.id)) fail(`${basename(path)}: id の形が正しくありません。`)
+  checkText(catalog.name, `${basename(path)} の name`, 300, true)
+  checkText(catalog.description, `${basename(path)} の description`, 8000)
   if (!Array.isArray(catalog.sources)) fail(`${basename(path)}: sources の配列がありません。`)
+  checkCount(catalog.sources, `${basename(path)} の sources`)
   return catalog
 }
 
 function readMetadata(text, label) {
   const metadata = parse(text, label)
-  if (!ID.test(metadata.id)) fail(`${label}: id は、小文字の英数字・-・_ で書いてください。`)
+  if (!isId(metadata.id)) fail(`${label}: id は、小文字の英数字・-・_ で書いてください。`)
   if (typeof metadata.name !== 'string' || !metadata.name) fail(`${label}: name がありません。`)
   if (!VERSION.test(metadata.version)) fail(`${label}: version は 0.1.0 の形で書いてください。`)
   if (!Number.isInteger(metadata.configSchemaVersion) || metadata.configSchemaVersion < 1)
@@ -90,13 +158,16 @@ function readMetadata(text, label) {
 const identityOf = (scraping) => JSON.stringify(scraping.identity ?? ['cardId'])
 
 function init(catalogPath, [id, name]) {
-  if (!ID.test(id ?? '') || !name)
+  if (!isId(id) || !name)
     fail('使い方: node catalog.mjs init <カタログの ID（小文字の英数字・-・_）> <カタログの名前>')
+  checkText(name, 'カタログの名前', 300, true)
+  refuseLink(catalogPath)
   if (existsSync(catalogPath)) fail(`${catalogPath} は、もうあります。`)
+  const attributes = join(dirname(catalogPath), '.gitattributes')
+  refuseLink(attributes)
   mkdirSync(dirname(catalogPath), { recursive: true })
   writeJson(catalogPath, { schemaVersion: 1, id, name, sources: [] })
   console.log(`作りました: ${catalogPath}`)
-  const attributes = join(dirname(catalogPath), '.gitattributes')
   if (existsSync(attributes))
     console.log('.gitattributes に「sources/** -text」の行があるかを確かめてください。')
   else {
@@ -115,6 +186,7 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
   const root = dirname(catalogPath)
   const files = FILES.map((name) => {
     const path = join(folder, name)
+    refuseLink(path)
     if (!existsSync(path)) fail(`${path}: ファイルがありません。5 つとも必要です。`)
     const bytes = toLf(readFileSync(path))
     parse(bytes.toString('utf8'), name)
@@ -150,6 +222,8 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
   source.name = name
   if (description) source.description = description
   else delete source.description
+  checkSource(source)
+  checkCount(catalog.sources, 'カタログのプラグイン')
 
   const versionsPath = inside(root, source.versionsUrl, `${name} の versionsUrl`)
   const history = existsSync(versionsPath)
@@ -164,21 +238,18 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
   }
   const [latest] = [...history.versions].sort((a, b) => compareVersions(b.version, a.version))
   if (latest) {
-    const before = readJson(join(dirname(versionsPath), latest.directory, 'scraping.json'))
+    const directory = inside(
+      dirname(versionsPath),
+      latest.directory,
+      `v${latest.version} の directory`
+    )
+    const before = readJson(inside(directory, 'scraping.json'))
     if (identityOf(before) !== identityOf(parse(textOf('scraping.json'), 'scraping.json')))
       fail(
         'scraping.json の identity が前のバージョンと違います。保存済みのデッキが別のカードを指すので、変えられません。'
       )
   }
 
-  const target = join(dirname(versionsPath), version)
-  if (existsSync(target))
-    fail(`${target} がもうあります。中身を確かめて、要らなければ消してください。`)
-  const staged = `${target}.partial`
-  rmSync(staged, { recursive: true, force: true })
-  mkdirSync(staged, { recursive: true })
-  for (const file of files) writeFileSync(join(staged, file.name), file.bytes)
-  renameSync(staged, target)
   history.versions.unshift({
     version,
     configSchemaVersion,
@@ -186,6 +257,23 @@ function add(catalogPath, [folder], { folder: folderName, notes }) {
     sha256: Object.fromEntries(files.map((file) => [file.name, hash(file.bytes)])),
     ...(notes ? { releaseNotes: notes } : {})
   })
+  checkVersion(history.versions[0], `${name} v${version}`)
+  checkCount(history.versions, `${name} のバージョン`)
+
+  const target = inside(dirname(versionsPath), version, 'version')
+  if (existsSync(target))
+    fail(`${target} がもうあります。中身を確かめて、要らなければ消してください。`)
+  // 途中で失敗しても半端なバージョンを残さない。片付けるのは、ここで作ったフォルダだけ。
+  mkdirSync(dirname(target), { recursive: true })
+  const work = mkdtempSync(join(dirname(target), '.adding-'))
+  try {
+    const staged = join(work, version)
+    mkdirSync(staged)
+    for (const file of files) writeFileSync(join(staged, file.name), file.bytes)
+    renameSync(staged, target)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
   writeJson(versionsPath, history)
   writeJson(catalogPath, catalog)
   console.log(`${name} v${version} を足しました: ${relative(process.cwd(), target)}`)
@@ -209,7 +297,7 @@ function check(catalogPath, since) {
   let count = 0
   for (const source of catalog.sources)
     attempt(() => {
-      if (!ID.test(source.id)) fail(`${source.name}: id の形が正しくありません。`)
+      checkSource(source)
       if (ids.has(source.id))
         fail(`${source.name}: 同じ id のプラグインが 2 つあります（${source.id}）。`)
       ids.add(source.id)
@@ -221,13 +309,14 @@ function check(catalogPath, since) {
         fail(`${source.versionsUrl}: sourceId がカタログの id と違います。`)
       if (!Array.isArray(history.versions) || !history.versions.length)
         fail(`${source.versionsUrl}: バージョンがありません。`)
+      checkCount(history.versions, source.versionsUrl)
       histories.set(source.id, history.versions)
       const seen = new Set()
       const identities = new Set()
       for (const item of history.versions)
         attempt(() => {
           const label = `${source.name} v${item.version}`
-          if (!VERSION.test(item.version)) fail(`${label}: version は 0.1.0 の形で書いてください。`)
+          checkVersion(item, label)
           if (seen.has(item.version)) fail(`${label}: 同じバージョンが 2 つあります。`)
           seen.add(item.version)
           count++
@@ -236,7 +325,7 @@ function check(catalogPath, since) {
             fail(`${label}: directory の終わりに / を付けてください。`)
           for (const name of FILES)
             attempt(() => {
-              const path = join(directory, name)
+              const path = inside(directory, name)
               if (!existsSync(path)) fail(`${label}: ${name} がありません。`)
               const bytes = readFileSync(path)
               const expected = item.sha256?.[name]
@@ -305,7 +394,7 @@ function checkPublished(catalogPath, since, ids, histories, attempt) {
       const versions = histories.get(source.id)
       if (!versions) return // 今のバージョンの一覧が読めないことは、もう知らせている。
       const label = `${since} の ${source.versionsUrl}`
-      const old = show(posix.normalize(inside('', source.versionsUrl, label).replaceAll('\\', '/')))
+      const old = show(relativePath(source.versionsUrl, label))
       if (old === undefined) fail(`${label}: ファイルがありません。`)
       const published = parse(old, label).versions
       if (!Array.isArray(published)) fail(`${label}: バージョンがありません。`)

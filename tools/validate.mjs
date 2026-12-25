@@ -218,12 +218,14 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, upgrades, NewerConfigFormatError, isObject;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 4;
+    CONFIG_SCHEMA_VERSION = 5;
     upgrades = {
       // 2 で metadata.json に notice を足した。1 の設定はそのまま読める。
       1: (config2) => config2,
       2: (config2) => config2,
-      3: (config2) => config2
+      3: (config2) => config2,
+      // 5 で deck-rules.json の区分に create と defaultTarget を足した。無ければ枚数の決まりから決める。
+      4: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -239,7 +241,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.5.4";
+    version = "0.6.1";
   }
 });
 
@@ -12967,6 +12969,10 @@ var init_deckRules = __esm({
           name: external_exports.string().min(1),
           size: sizeSchema,
           optional: external_exports.boolean().optional(),
+          // 新しいデッキに自動で作る。並びは宣言した順（形式 5）。
+          create: external_exports.boolean().optional(),
+          // 追加先の初期値。自動でも作る。フォーマットに 1 つまで（形式 5）。
+          defaultTarget: external_exports.boolean().optional(),
           accepts: conditionSchema.optional(),
           // この役割の枚数に加算する役割（例: メインに統率者を含める）。
           includeRoles: external_exports.array(external_exports.string().min(1)).optional(),
@@ -13037,6 +13043,15 @@ var init_deckRules = __esm({
               ]);
         const roles = format.subDecks.map((subDeck) => subDeck.role);
         if (new Set(roles).size !== roles.length) issue2("役割が重複しています。");
+        const targets = format.subDecks.flatMap((sd, i) => sd.defaultTarget ? [i] : []);
+        if (targets.length > 1)
+          issue2("追加先の初期値（defaultTarget）は 1 つにしてください。", [
+            "subDecks",
+            targets[1],
+            "defaultTarget"
+          ]);
+        if (format.subDecks.some((sd) => sd.defaultTarget && sd.create === false))
+          issue2("追加先の初期値の区分は自動で作るので、create を false にできません。", ["subDecks"]);
         for (const [subDeckIndex, subDeck] of format.subDecks.entries()) {
           if (subDeck.accepts && !Object.hasOwn(rules.attributes, subDeck.accepts.attribute))
             issue2("受け入れるカードの属性が存在しません。", [
@@ -14136,6 +14151,17 @@ function format4Fields(raw) {
     fields.push(["cardEditor", "listFields"]);
   return fields;
 }
+function format5Fields(raw) {
+  const formats = record2(raw.deckRules)?.formats;
+  if (!Array.isArray(formats)) return [];
+  return formats.flatMap((format, i) => {
+    const subDecks = record2(format)?.subDecks;
+    if (!Array.isArray(subDecks)) return [];
+    return subDecks.flatMap(
+      (subDeck, j) => ["create", "defaultTarget"].filter((key) => Object.hasOwn(record2(subDeck) ?? {}, key)).map((key) => ["deckRules", "formats", String(i), "subDecks", String(j), key])
+    );
+  });
+}
 function specificIssues(issue2) {
   if (issue2.code !== "invalid_union") return [issue2];
   const matching = issue2.errors.filter(
@@ -14151,10 +14177,14 @@ function specificIssues(issue2) {
 function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
   const version3 = Number(record2(raw.metadata)?.configSchemaVersion);
-  if (version3 < 4) {
-    const fields = format4Fields(raw);
+  for (const [needed, find] of [
+    [5, format5Fields],
+    [4, format4Fields]
+  ]) {
+    if (version3 >= needed) continue;
+    const fields = find(raw);
     if (fields.length) {
-      const message = "形式 4 の書き方が使われています。metadata.json の configSchemaVersion を 4 にしてください。";
+      const message = `形式 ${needed} の書き方が使われています。metadata.json の configSchemaVersion を ${needed} にしてください。`;
       throw new ConfigCheckError(
         `${message}該当する場所：${fields.map(issueLocation).join("、")}`,
         fields.map((path2) => configProblem(path2, message))
