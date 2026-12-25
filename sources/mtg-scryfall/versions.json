@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.2",
+      "configSchemaVersion": 2,
+      "directory": "0.1.2/",
+      "sha256": {
+        "metadata.json": "7cbb475dbc45bb7db3516aeacc4481c9e42dd90141482b2e9ac27ed610d8b079",
+        "scraping.json": "f06e1a376859d38ec84b17ae60139073a36be38dc0f1808283e421f050192a2a",
+        "search-form.json": "274cd2b821ae3e4a59ee06a96ed66e48af7dff93d11b05586dac1019caab0cc6",
+        "card-editor.json": "a71a333b9837ec75fd1e0f3ad784d9587d65c4bc001e48dcc278d0ac4dc20b9f",
+        "deck-rules.json": "98cc2408c532f0852b22dafd2301d8d086ac5cc5a3fe26afed867b9b19260680"
+      },
+      "releaseNotes": "「統率者戦」を「コマンダー」に変え、メインデッキの区分名から「（統率者を含む）」を外しました。統率者の区分をメインデッキの前に置きました。"
+    },
+    {
       "version": "0.1.1",
       "configSchemaVersion": 2,
       "directory": "0.1.1/",
