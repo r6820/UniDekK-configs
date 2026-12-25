@@ -298,7 +298,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.6.1";
+    version = "0.6.2";
   }
 });
 
