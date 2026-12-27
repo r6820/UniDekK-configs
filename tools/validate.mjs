@@ -257,7 +257,7 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, isObject, DOLLAR_PROPERTY, mapObject, keepDollarList, upgrades, NewerConfigFormatError;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 5;
+    CONFIG_SCHEMA_VERSION = 6;
     isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
     DOLLAR_PROPERTY = "$\0";
     mapObject = (value, map2) => isObject(value) ? { ...value, ...map2(value) } : value;
@@ -283,7 +283,9 @@ var init_configFormat = __esm({
         scraping: mapObject(config2.scraping, (scraping) => mapJsonOptions(scraping, keepDollarElement))
       }),
       // 5 で deck-rules.json の区分に create と defaultTarget を足した。無ければ枚数の決まりから決める。
-      4: (config2) => config2
+      4: (config2) => config2,
+      // 6 で deck-rules.json に sorts を足した。無ければ並べ替えは出ない。
+      5: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -298,7 +300,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.7.4";
+    version = "0.7.6";
   }
 });
 
@@ -12892,7 +12894,7 @@ var init_simplePattern = __esm({
 });
 
 // src/shared/schemas/deckRules.ts
-var lineFormat, headingToken, textIOSchema, PROXY_MARGIN_INCH, PROXY_CONTENT_WIDTH_MM, PROXY_CONTENT_HEIGHT_MM, proxyPdfSchema, patternSchema, attributeSchema, statSchema, limitSchema, conditionSchema, sizeSchema, formatSchema, deckRulesSchema;
+var lineFormat, headingToken, textIOSchema, PROXY_MARGIN_INCH, PROXY_CONTENT_WIDTH_MM, PROXY_CONTENT_HEIGHT_MM, proxyPdfSchema, patternSchema, attributeSchema, statSchema, sortSchema, limitSchema, conditionSchema, sizeSchema, formatSchema, deckRulesSchema;
 var init_deckRules = __esm({
   "src/shared/schemas/deckRules.ts"() {
     init_zod();
@@ -12960,6 +12962,17 @@ var init_deckRules = __esm({
       max: external_exports.number().int().min(1).max(100).optional(),
       order: external_exports.array(external_exports.string()).optional(),
       swatches: external_exports.record(external_exports.string(), external_exports.string().regex(/^#[0-9a-fA-F]{6}$/)).optional()
+    });
+    sortSchema = external_exports.strictObject({
+      id: external_exports.string().min(1),
+      label: external_exports.string().min(1),
+      by: external_exports.array(
+        external_exports.strictObject({
+          attribute: external_exports.string().min(1),
+          direction: external_exports.enum(["asc", "desc"]).optional(),
+          order: external_exports.array(external_exports.string()).optional()
+        })
+      ).min(1, "並べ替えの属性を 1 つ以上指定してください。")
     });
     limitSchema = external_exports.number().int().nonnegative().nullable();
     conditionSchema = external_exports.discriminatedUnion("operator", [
@@ -13041,6 +13054,7 @@ var init_deckRules = __esm({
     deckRulesSchema = external_exports.strictObject({
       attributes: external_exports.record(external_exports.string(), attributeSchema),
       stats: external_exports.array(statSchema).default([]),
+      sorts: external_exports.array(sortSchema).optional(),
       formats: external_exports.array(formatSchema).optional(),
       textIO: textIOSchema.optional(),
       proxyPdf: proxyPdfSchema.optional()
@@ -13061,6 +13075,20 @@ var init_deckRules = __esm({
             message: "統計 ID が重複しています。"
           });
         ids.add(stat.id);
+      });
+      const sortIds = /* @__PURE__ */ new Set();
+      rules.sorts?.forEach((sort, index) => {
+        const issue2 = (message, path2) => ctx.addIssue({ code: "custom", path: ["sorts", index, ...path2], message });
+        if (sortIds.has(sort.id)) issue2("並べ替え ID が重複しています。", ["id"]);
+        sortIds.add(sort.id);
+        sort.by.forEach(({ attribute, order }, i) => {
+          if (!Object.hasOwn(rules.attributes, attribute))
+            issue2("並べ替えの属性が存在しません。", ["by", i, "attribute"]);
+          if (order && rules.attributes[attribute]?.type === "number")
+            issue2("数値の属性には order を指定できません。", ["by", i, "order"]);
+          if (order && new Set(order).size !== order.length)
+            issue2("order の値が重複しています。", ["by", i, "order"]);
+        });
       });
       const formatIds = /* @__PURE__ */ new Set();
       rules.formats?.forEach((format, index) => {
@@ -14219,6 +14247,9 @@ function format5Fields(raw) {
     );
   });
 }
+function format6Fields(raw) {
+  return Object.hasOwn(record2(raw.deckRules) ?? {}, "sorts") ? [["deckRules", "sorts"]] : [];
+}
 function specificIssues(issue2) {
   if (issue2.code !== "invalid_union") return [issue2];
   const matching = issue2.errors.filter(
@@ -14235,6 +14266,7 @@ function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
   const version3 = Number(record2(raw.metadata)?.configSchemaVersion);
   for (const [needed, find] of [
+    [6, format6Fields],
     [5, format5Fields],
     [4, format4Fields]
   ]) {

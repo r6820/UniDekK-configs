@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | `attributes` | ○ | 詳細の項目から作る、デッキで数える属性 | `{}` でよい |
 | `stats` | | 統計のグラフ | グラフが出ない |
+| `sorts` | | デッキ内の並べ替えの項目（形式 6） | 並べ替えの操作が出ない |
 | `formats` | | 構築ルール | 枚数などを検査しない |
 | `textIO` | | デッキのテキストの書き出しと読み込み | テキストの入出力が使えない |
 | `proxyPdf` | | 印刷用 PDF のカードの大きさ | PDF を出力できない |
@@ -18,7 +19,7 @@
 { "attributes": {}, "stats": [] }
 ```
 
-先に `attributes` を書き、`stats` と `formats` からその名前を指します。例は、`sources/example-html/` の `deck-rules.json` にもあります。
+先に `attributes` を書き、`stats`・`sorts`・`formats` からその名前を指します。例は、`sources/example-html/` の `deck-rules.json` にもあります。
 
 ## 2. 属性（attributes）
 
@@ -85,6 +86,34 @@
 | `swatches` | 値 → 色（`#rrggbb`） |
 
 値の無いカードは「なし」に数えます。1 枚が複数の値を持つと、それぞれに数えます。詳細をまだ取得していないカードは数えません。
+
+### 3.1 並べ替え（sorts）
+
+デッキの上の「並べ替え」と、区分の「…」に出す項目です。形式 6 の書き方なので、使うときは `metadata.json` の `configSchemaVersion` を `6` にします（UniDekK 0.7.6 から）。
+
+```json
+"sorts": [
+  { "id": "cost", "label": "コスト", "by": [{ "attribute": "cost" }, { "attribute": "cardName" }] },
+  { "id": "cardType", "label": "種類", "by": [
+    { "attribute": "cardType", "order": ["生き物", "道具"] },
+    { "attribute": "cost", "direction": "desc" }
+  ] }
+]
+```
+
+| 項目 | 必須 | 内容 |
+| --- | --- | --- |
+| `id` | ○ | 重複しない名前 |
+| `label` | ○ | メニューに出す名前 |
+| `by` | ○ | 比べる順。前が同じなら次を見る。1 つ以上 |
+| `by` の `attribute` | ○ | `attributes` の名前 |
+| `by` の `order` | | 値の並び。`text` と `list` だけ。`labels` で置き換えた後の名前で書く。書いていない値は後ろになる |
+| `by` の `direction` | | `asc`（小さい順。省略時）か `desc`（大きい順） |
+
+- 1 枚が複数の値を持つときは、`direction` に関わらず、`number` は一番小さい数、`text` と `list` は並びの一番前の値で比べます。`list` でその値も同じなら、値の少ないカードが前です。
+- 値の無いカードと、詳細をまだ取得していないカードは、`desc` でも後ろになります。
+- すべて同じカードどうしは、今の順のままです。
+- メニューには、書いた項目ごとに「（逆順）」も出ます。逆になるのは `by` の最初の属性だけで、値の無いカードは逆順でも後ろです。逆順のための項目を書く必要はありません。
 
 ## 4. 構築ルール（formats）
 
