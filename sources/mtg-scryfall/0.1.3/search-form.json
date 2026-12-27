@@ -1,0 +1,619 @@
+{
+  "defaultValues": {
+    "lang": "ja",
+    "keyword": "",
+    "oracle": "",
+    "color": [],
+    "type": "",
+    "rarity": [],
+    "set": [],
+    "format": "",
+    "mvRange": {
+      "from": "",
+      "to": ""
+    },
+    "powerRange": {
+      "from": "",
+      "to": ""
+    },
+    "showPrints": true,
+    "order": "released",
+    "direction": "desc",
+    "colorMode": "any",
+    "typeText": "",
+    "legendary": false,
+    "toughnessRange": {
+      "from": "",
+      "to": ""
+    },
+    "loyaltyRange": {
+      "from": "",
+      "to": ""
+    },
+    "artist": "",
+    "flavor": "",
+    "query": ""
+  },
+  "fields": {
+    "keyword": {
+      "type": "textInput",
+      "name": "keyword",
+      "placeholder": "カード名",
+      "className": "search-input"
+    },
+    "oracle": {
+      "type": "textInput",
+      "name": "oracle",
+      "placeholder": "テキスト",
+      "className": "search-input"
+    },
+    "lang": {
+      "type": "toggleButton",
+      "name": "lang",
+      "id": "lang",
+      "options": [
+        {
+          "value": "ja",
+          "label": "日本語"
+        },
+        {
+          "value": "en",
+          "label": "English"
+        }
+      ],
+      "defaultValue": "ja",
+      "className": "search-toggle-group"
+    },
+    "color": {
+      "type": "checkboxList",
+      "name": "color",
+      "label": "色",
+      "options": [
+        {
+          "value": "w",
+          "label": "白"
+        },
+        {
+          "value": "u",
+          "label": "青"
+        },
+        {
+          "value": "b",
+          "label": "黒"
+        },
+        {
+          "value": "r",
+          "label": "赤"
+        },
+        {
+          "value": "g",
+          "label": "緑"
+        },
+        {
+          "value": "c",
+          "label": "無色"
+        }
+      ],
+      "defaultValue": []
+    },
+    "type": {
+      "type": "dropdown",
+      "name": "type",
+      "options": [
+        {
+          "value": "",
+          "label": "指定なし"
+        },
+        {
+          "value": "creature",
+          "label": "クリーチャー"
+        },
+        {
+          "value": "instant",
+          "label": "インスタント"
+        },
+        {
+          "value": "sorcery",
+          "label": "ソーサリー"
+        },
+        {
+          "value": "artifact",
+          "label": "アーティファクト"
+        },
+        {
+          "value": "enchantment",
+          "label": "エンチャント"
+        },
+        {
+          "value": "planeswalker",
+          "label": "プレインズウォーカー"
+        },
+        {
+          "value": "battle",
+          "label": "バトル"
+        },
+        {
+          "value": "land",
+          "label": "土地"
+        }
+      ]
+    },
+    "rarity": {
+      "type": "checkboxList",
+      "name": "rarity",
+      "label": "レアリティ",
+      "options": [
+        {
+          "value": "common",
+          "label": "コモン"
+        },
+        {
+          "value": "uncommon",
+          "label": "アンコモン"
+        },
+        {
+          "value": "rare",
+          "label": "レア"
+        },
+        {
+          "value": "mythic",
+          "label": "神話レア"
+        }
+      ],
+      "defaultValue": []
+    },
+    "mvRange": {
+      "type": "rangeInput",
+      "name": "mvRange",
+      "label": "マナ総量",
+      "placeholderFrom": "下限",
+      "placeholderTo": "上限"
+    },
+    "powerRange": {
+      "type": "rangeInput",
+      "name": "powerRange",
+      "label": "パワー",
+      "placeholderFrom": "下限",
+      "placeholderTo": "上限"
+    },
+    "set": {
+      "type": "searchableSelect",
+      "name": "set",
+      "label": "セット",
+      "optionsSource": "sets",
+      "multiple": true,
+      "defaultValue": []
+    },
+    "format": {
+      "type": "dropdown",
+      "name": "format",
+      "options": [
+        {
+          "value": "",
+          "label": "フォーマット指定なし"
+        },
+        {
+          "value": "standard",
+          "label": "スタンダード"
+        },
+        {
+          "value": "pioneer",
+          "label": "パイオニア"
+        },
+        {
+          "value": "modern",
+          "label": "モダン"
+        },
+        {
+          "value": "legacy",
+          "label": "レガシー"
+        },
+        {
+          "value": "vintage",
+          "label": "ヴィンテージ"
+        },
+        {
+          "value": "commander",
+          "label": "コマンダー"
+        },
+        {
+          "value": "pauper",
+          "label": "パウパー"
+        },
+        {
+          "value": "historic",
+          "label": "ヒストリック"
+        },
+        {
+          "value": "timeless",
+          "label": "タイムレス"
+        },
+        {
+          "value": "alchemy",
+          "label": "アルケミー"
+        },
+        {
+          "value": "brawl",
+          "label": "ブロール"
+        },
+        {
+          "value": "standardbrawl",
+          "label": "スタンダード・ブロール"
+        },
+        {
+          "value": "oathbreaker",
+          "label": "オースブレイカー"
+        },
+        {
+          "value": "paupercommander",
+          "label": "パウパー・コマンダー"
+        },
+        {
+          "value": "premodern",
+          "label": "プレモダン"
+        },
+        {
+          "value": "oldschool",
+          "label": "オールドスクール"
+        },
+        {
+          "value": "penny",
+          "label": "ペニー・ドレッドフル"
+        },
+        {
+          "value": "duel",
+          "label": "デュエル・コマンダー"
+        },
+        {
+          "value": "predh",
+          "label": "PreDH"
+        },
+        {
+          "value": "gladiator",
+          "label": "グラディエーター"
+        }
+      ],
+      "label": "フォーマット"
+    },
+    "submitButton": {
+      "type": "submitButton",
+      "id": "submitButton",
+      "label": "検索",
+      "controller": false,
+      "className": "search-submit-button"
+    },
+    "showPrints": {
+      "type": "checkbox",
+      "name": "showPrints",
+      "label": "別の版も表示する",
+      "defaultValue": true
+    },
+    "order": {
+      "type": "dropdown",
+      "name": "order",
+      "options": [
+        {
+          "value": "released",
+          "label": "発売日順"
+        },
+        {
+          "value": "name",
+          "label": "カード名順"
+        },
+        {
+          "value": "cmc",
+          "label": "マナ総量順"
+        },
+        {
+          "value": "power",
+          "label": "パワー順"
+        },
+        {
+          "value": "toughness",
+          "label": "タフネス順"
+        },
+        {
+          "value": "rarity",
+          "label": "レアリティ順"
+        },
+        {
+          "value": "color",
+          "label": "色順"
+        },
+        {
+          "value": "usd",
+          "label": "価格（USD）順"
+        },
+        {
+          "value": "edhrec",
+          "label": "EDHREC の人気順"
+        }
+      ],
+      "defaultValue": "released",
+      "label": "並び順"
+    },
+    "direction": {
+      "type": "toggleButton",
+      "name": "direction",
+      "label": "並びの向き",
+      "options": [
+        {
+          "value": "desc",
+          "label": "降順"
+        },
+        {
+          "value": "asc",
+          "label": "昇順"
+        }
+      ],
+      "defaultValue": "desc",
+      "id": "direction",
+      "className": "search-toggle-group w-fit"
+    },
+    "colorMode": {
+      "type": "dropdown",
+      "name": "colorMode",
+      "options": [
+        {
+          "value": "any",
+          "label": "色：いずれかをふくむ"
+        },
+        {
+          "value": "all",
+          "label": "色：すべてをふくむ"
+        },
+        {
+          "value": "exact",
+          "label": "色：ちょうど"
+        },
+        {
+          "value": "within",
+          "label": "色：この色以内"
+        },
+        {
+          "value": "idWithin",
+          "label": "固有色：この色以内（統率者のデッキに入るカード）"
+        },
+        {
+          "value": "idIncludes",
+          "label": "固有色：この色をふくむ（統率者を探す）"
+        },
+        {
+          "value": "idExact",
+          "label": "固有色：ちょうど"
+        }
+      ],
+      "defaultValue": "any",
+      "label": "色の条件"
+    },
+    "typeText": {
+      "type": "textInput",
+      "name": "typeText",
+      "placeholder": "タイプ（例：ゴブリン 戦士）",
+      "className": "search-input"
+    },
+    "legendary": {
+      "type": "checkbox",
+      "name": "legendary",
+      "label": "伝説のみ",
+      "defaultValue": false
+    },
+    "artist": {
+      "type": "textInput",
+      "name": "artist",
+      "placeholder": "イラストレーター",
+      "className": "search-input"
+    },
+    "flavor": {
+      "type": "textInput",
+      "name": "flavor",
+      "placeholder": "フレーバー・テキスト",
+      "className": "search-input"
+    },
+    "query": {
+      "type": "textInput",
+      "name": "query",
+      "placeholder": "Scryfall の検索式（例： is:commander）",
+      "className": "search-input"
+    },
+    "toughnessRange": {
+      "type": "rangeInput",
+      "name": "toughnessRange",
+      "label": "タフネス",
+      "placeholderFrom": "下限",
+      "placeholderTo": "上限"
+    },
+    "loyaltyRange": {
+      "type": "rangeInput",
+      "name": "loyaltyRange",
+      "label": "忠誠度",
+      "placeholderFrom": "下限",
+      "placeholderTo": "上限"
+    }
+  },
+  "layout": [
+    {
+      "tagName": "div",
+      "className": "search-keyword-row",
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "keyword"
+        },
+        {
+          "tagName": "field",
+          "fieldRef": "submitButton"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "検索条件",
+      "props": {
+        "defaultOpen": true,
+        "collapseOnSearch": true,
+        "summarizeDefaults": true
+      },
+      "children": [
+        {
+          "tagName": "field",
+          "fieldRef": "oracle"
+        },
+        {
+          "tagName": "div",
+          "className": "search-options-row",
+          "children": [
+            {
+              "tagName": "field",
+              "fieldRef": "lang"
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "field",
+                  "fieldRef": "order"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "direction"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tagName": "field",
+          "fieldRef": "showPrints"
+        }
+      ]
+    },
+    {
+      "tagName": "section",
+      "text": "詳細検索",
+      "props": {
+        "collapseOnSearch": true,
+        "defaultOpen": false
+      },
+      "children": [
+        {
+          "tagName": "div",
+          "className": "space-y-4",
+          "children": [
+            {
+              "tagName": "field",
+              "fieldRef": "color"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "colorMode"
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "span",
+                  "text": "カードの種類"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "type"
+                }
+              ]
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "typeText"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "legendary"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "rarity"
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "span",
+                  "text": "マナ総量"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "mvRange"
+                }
+              ]
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "span",
+                  "text": "パワー"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "powerRange"
+                }
+              ]
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "span",
+                  "text": "タフネス"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "toughnessRange"
+                }
+              ]
+            },
+            {
+              "tagName": "div",
+              "className": "search-advanced-row",
+              "children": [
+                {
+                  "tagName": "span",
+                  "text": "忠誠度"
+                },
+                {
+                  "tagName": "field",
+                  "fieldRef": "loyaltyRange"
+                }
+              ]
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "set"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "format"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "artist"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "flavor"
+            },
+            {
+              "tagName": "field",
+              "fieldRef": "query"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

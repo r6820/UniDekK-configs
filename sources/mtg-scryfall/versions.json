@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.3",
+      "configSchemaVersion": 6,
+      "directory": "0.1.3/",
+      "sha256": {
+        "metadata.json": "3cbf4783daf0dc3f8e8ebbab978f61f6206e44aed80f2f876285f29ef6f29349",
+        "scraping.json": "f06e1a376859d38ec84b17ae60139073a36be38dc0f1808283e421f050192a2a",
+        "search-form.json": "274cd2b821ae3e4a59ee06a96ed66e48af7dff93d11b05586dac1019caab0cc6",
+        "card-editor.json": "a71a333b9837ec75fd1e0f3ad784d9587d65c4bc001e48dcc278d0ac4dc20b9f",
+        "deck-rules.json": "1aeb60b9e92b7e589462e299bc5520b27fa4baf16caf6a4ecd9569842c219582"
+      },
+      "releaseNotes": "デッキ内のカードを、マナ総量・色・カードタイプ・名前で並べ替えられるようにしました。UniDekK 0.7.6 以降が必要です。"
+    },
+    {
       "version": "0.1.2",
       "configSchemaVersion": 2,
       "directory": "0.1.2/",
