@@ -1,0 +1,96 @@
+{
+  "labels": {
+    "name": "カード名",
+    "imageUrl": "画像URL",
+    "manaCost": "マナ・コスト",
+    "manaValue": "マナ総量",
+    "typeLine": "タイプ行",
+    "oracleText": "オラクル（英語）",
+    "printedText": "印刷テキスト",
+    "power": "パワー",
+    "toughness": "タフネス",
+    "rarity": "レアリティ",
+    "setName": "セット名",
+    "collectorNumber": "コレクター番号",
+    "artist": "イラストレーター",
+    "flavor": "フレーバー・テキスト",
+    "colors": "色（W,U,B,R,G）",
+    "oracleTypeLine": "タイプ行（英語・統計用）",
+    "oracleName": "カード名（英語・枚数制限用）",
+    "loyalty": "忠誠度",
+    "defense": "守備値",
+    "keywords": "キーワード能力",
+    "colorIdentity": "固有色（W,U,B,R,G）",
+    "legalities": "使用可否"
+  },
+  "placeholders": {
+    "oracleText": "ルール上のテキスト（英語）",
+    "printedText": "カードに印刷されているテキスト"
+  },
+  "excludedFields": [
+    "imageUrl",
+    "printsSearchUrl",
+    "oracleId",
+    "legalityStandard",
+    "legalityPioneer",
+    "legalityModern",
+    "legalityLegacy",
+    "legalityVintage",
+    "legalityPauper",
+    "legalityCommander"
+  ],
+  "multiline": {
+    "oracleText": 4,
+    "printedText": 4,
+    "flavor": 2
+  },
+  "fieldOrder": [
+    "name",
+    "oracleName",
+    "manaCost",
+    "manaValue",
+    "typeLine",
+    "colors",
+    "oracleTypeLine",
+    "power",
+    "toughness",
+    "rarity",
+    "oracleText",
+    "printedText",
+    "flavor",
+    "setName",
+    "collectorNumber",
+    "artist",
+    "loyalty",
+    "defense",
+    "keywords",
+    "colorIdentity",
+    "legalities"
+  ],
+  "readonlyFields": ["name", "legalities"],
+  "objectFields": {
+    "legalities": {
+      "entries": {
+        "standard": "スタンダード",
+        "pioneer": "パイオニア",
+        "modern": "モダン",
+        "legacy": "レガシー",
+        "vintage": "ヴィンテージ",
+        "pauper": "パウパー",
+        "commander": "コマンダー"
+      },
+      "labels": {
+        "legal": "使用可",
+        "not_legal": "使用不可",
+        "banned": "禁止",
+        "restricted": "制限"
+      }
+    }
+  },
+  "numberFields": {
+    "manaValue": {
+      "min": 0,
+      "step": "any"
+    }
+  }
+}

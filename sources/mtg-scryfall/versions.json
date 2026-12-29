@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.5",
+      "configSchemaVersion": 7,
+      "directory": "0.1.5/",
+      "sha256": {
+        "metadata.json": "757102a3882864f69a53c60b5d582fe61e5898378d73355247ff3f1a60256acd",
+        "scraping.json": "0d774047b5dac042fde7d05ce8486fe2065697e7aff2ece951af3e46be85e8d0",
+        "search-form.json": "b4f35066f82b8a550e7001ba62e4460173f5ee1c4dc9b94ca322060e33c2ff41",
+        "card-editor.json": "a71a333b9837ec75fd1e0f3ad784d9587d65c4bc001e48dcc278d0ac4dc20b9f",
+        "deck-rules.json": "a50c35fec8a3b8dc34e89dcc80c38657ed8c68830cd35c3e5989ed28fad910d0"
+      },
+      "releaseNotes": "同じカードの日本語版と英語版などを、Scryfall のカードの ID（Oracle ID）でまとめるようにしました。名前が同じ別のトークンは、別のカードとして分かれます。タイプの欄に「トークン」と入れて、トークンを探せるようにしました。UniDekK 0.9.0 以降が必要です。"
+    },
+    {
       "version": "0.1.4",
       "configSchemaVersion": 6,
       "directory": "0.1.4/",
