@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.4",
+      "configSchemaVersion": 6,
+      "directory": "0.1.4/",
+      "sha256": {
+        "metadata.json": "4a11db6b3f43e5052d736e4bf3b7b06b21d4994eedcd603a58fc87d66df00a77",
+        "scraping.json": "b541da0249d73d363053f355dc228d23895cdb31527b6dfb742008b8981bb949",
+        "search-form.json": "b4f35066f82b8a550e7001ba62e4460173f5ee1c4dc9b94ca322060e33c2ff41",
+        "card-editor.json": "a71a333b9837ec75fd1e0f3ad784d9587d65c4bc001e48dcc278d0ac4dc20b9f",
+        "deck-rules.json": "a50c35fec8a3b8dc34e89dcc80c38657ed8c68830cd35c3e5989ed28fad910d0"
+      },
+      "releaseNotes": "発売日で検索できるようにしました（「発売日（以降）」「発売日（以前）」）。デッキ内の並べ替えを続けて選ぶと、前の並び順が同じ値の中に残るようにしました（例: マナ総量、カードタイプの順に選ぶと、カードタイプごとにマナ総量順）。UniDekK 0.7.6 以降が必要です。"
+    },
+    {
       "version": "0.1.3",
       "configSchemaVersion": 6,
       "directory": "0.1.3/",
