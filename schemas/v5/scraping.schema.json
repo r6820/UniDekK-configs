@@ -200,7 +200,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "同じカードとみなす項目。公開した後は変えない。省略すると [\"cardId\"]"
+          "description": "カードの版を見分ける項目。公開した後は変えない。省略すると [\"cardId\"]"
         },
         "sourceType": {
           "type": "string",
@@ -856,7 +856,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "同じカードとみなす項目。公開した後は変えない。省略すると [\"cardId\"]"
+          "description": "カードの版を見分ける項目。公開した後は変えない。省略すると [\"cardId\"]"
         },
         "sourceType": {
           "type": "string",

@@ -257,7 +257,7 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, isObject, DOLLAR_PROPERTY, mapObject, keepDollarList, upgrades, NewerConfigFormatError;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 6;
+    CONFIG_SCHEMA_VERSION = 7;
     isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
     DOLLAR_PROPERTY = "$\0";
     mapObject = (value, map2) => isObject(value) ? { ...value, ...map2(value) } : value;
@@ -285,7 +285,9 @@ var init_configFormat = __esm({
       // 5 で deck-rules.json の区分に create と defaultTarget を足した。無ければ枚数の決まりから決める。
       4: (config2) => config2,
       // 6 で deck-rules.json に sorts を足した。無ければ並べ替えは出ない。
-      5: (config2) => config2
+      5: (config2) => config2,
+      // 7 で scraping.json に sameCard を足した。無ければ枚数の制限と同じ名前でまとめる。
+      6: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -300,7 +302,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.7.7";
+    version = "0.9.0";
   }
 });
 
@@ -13669,7 +13671,8 @@ var init_config = __esm({
       siteName: external_exports.string(),
       baseUrl: external_exports.string().url(),
       optionSources: external_exports.record(external_exports.string().min(1), optionSourceSchema).optional(),
-      identity: external_exports.array(external_exports.string().min(1)).min(1).optional()
+      identity: external_exports.array(external_exports.string().min(1)).min(1).optional(),
+      sameCard: external_exports.array(external_exports.string().min(1)).min(1).optional()
     });
     htmlSourceConfigSchema = sourceConfigBaseSchema.extend({
       sourceType: external_exports.literal("html").optional(),
@@ -13728,6 +13731,16 @@ var init_config = __esm({
             code: "custom",
             path: ["identity", index],
             message: `検索結果の項目「${field}」が存在しません。`
+          });
+      }
+      for (const [index, field] of (config2.sameCard ?? []).entries()) {
+        const generated = config2.sourceType === "json" && field === "cardId";
+        if (rejectList(field, ["sameCard", index])) continue;
+        if (!generated && !Object.hasOwn(fields, field) && !Object.hasOwn(details, field))
+          ctx.addIssue({
+            code: "custom",
+            path: ["sameCard", index],
+            message: `検索結果と詳細のどちらにも、項目「${field}」が存在しません。`
           });
       }
       const variants = config2.variants;
@@ -14250,6 +14263,9 @@ function format5Fields(raw) {
 function format6Fields(raw) {
   return Object.hasOwn(record2(raw.deckRules) ?? {}, "sorts") ? [["deckRules", "sorts"]] : [];
 }
+function format7Fields(raw) {
+  return Object.hasOwn(record2(raw.scraping) ?? {}, "sameCard") ? [["scraping", "sameCard"]] : [];
+}
 function specificIssues(issue2) {
   if (issue2.code !== "invalid_union") return [issue2];
   const matching = issue2.errors.filter(
@@ -14266,6 +14282,7 @@ function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
   const version3 = Number(record2(raw.metadata)?.configSchemaVersion);
   for (const [needed, find] of [
+    [7, format7Fields],
     [6, format6Fields],
     [5, format5Fields],
     [4, format4Fields]
