@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.8",
+      "configSchemaVersion": 8,
+      "directory": "0.1.8/",
+      "sha256": {
+        "metadata.json": "7bfd731aa94b9eedea0de285abdac5d1ddcc4d6f9e7e8e08608c60c1462018f3",
+        "scraping.json": "2bcf1509dde16e5bc96b52f8721ab209fc5a9157d070601f55b42356a8447434",
+        "search-form.json": "f289a48abc8c8f797049175f4bca3f2f5d3561926347e3d3b11fb815458beae6",
+        "card-editor.json": "acc4c55c84f9b6f737b5aee55f64a62a0cae0e22a4b3970e4bab43a2031472e0",
+        "deck-rules.json": "e350cec6309ed0caa5ecf578a04d41099ba9f0f8cb378ea315419ed8063d3c07"
+      },
+      "releaseNotes": "英語名と MTG アリーナ向けの書き出し、足りない枚数を基本土地で埋める操作、値段の表示（Scryfall。英語版の価格）に対応しました。検索に「トークンのみ」を足しました。テキストから取り込むとき、名前の同じトークンより普通のカードを先に選びます。UniDekK 0.10.2 以降が必要です。"
+    },
+    {
       "version": "0.1.5",
       "configSchemaVersion": 7,
       "directory": "0.1.5/",
