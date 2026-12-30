@@ -3,6 +3,19 @@
   "sourceId": "6e04923d-b87e-4246-aa14-ba317c6aa222",
   "versions": [
     {
+      "version": "0.1.9",
+      "configSchemaVersion": 8,
+      "directory": "0.1.9/",
+      "sha256": {
+        "metadata.json": "cfd414a015691cb1b531e29519174bac30b6963a8f6c4ccbd4b1100fd24cf087",
+        "scraping.json": "45067daaf04a7c7b2dd00ca0c903d662c09d8555d075eb921d6bda848383ca08",
+        "search-form.json": "f289a48abc8c8f797049175f4bca3f2f5d3561926347e3d3b11fb815458beae6",
+        "card-editor.json": "acc4c55c84f9b6f737b5aee55f64a62a0cae0e22a4b3970e4bab43a2031472e0",
+        "deck-rules.json": "e350cec6309ed0caa5ecf578a04d41099ba9f0f8cb378ea315419ed8063d3c07"
+      },
+      "releaseNotes": "エッチング・フォイルだけの版の価格（米ドル）を出すようにしました。UniDekK 0.10.2 以降が必要です。"
+    },
+    {
       "version": "0.1.8",
       "configSchemaVersion": 8,
       "directory": "0.1.8/",
