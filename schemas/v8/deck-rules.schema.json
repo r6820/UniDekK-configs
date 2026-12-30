@@ -1,0 +1,1161 @@
+{
+  "title": "UniDekK deck-rules.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "attributes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "description": "scraping.json の詳細の項目名"
+              },
+              "type": {
+                "type": "string",
+                "const": "text"
+              },
+              "sides": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "all"
+                ],
+                "description": "両面のカードで、どの面の値を使うか"
+              },
+              "source": {
+                "type": "string",
+                "const": "detail"
+              },
+              "join": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "field",
+              "type",
+              "sides"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "description": "scraping.json の詳細の項目名"
+              },
+              "type": {
+                "type": "string",
+                "const": "number"
+              },
+              "sides": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "all",
+                  "min",
+                  "max",
+                  "each"
+                ],
+                "description": "両面のカードで、どの面の値を使うか"
+              }
+            },
+            "required": [
+              "field",
+              "type",
+              "sides"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "description": "scraping.json の詳細の項目名"
+              },
+              "type": {
+                "type": "string",
+                "const": "list"
+              },
+              "sides": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "all"
+                ],
+                "description": "両面のカードで、どの面の値を使うか"
+              },
+              "separator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "before": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pattern": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "emptyValue": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "field",
+              "type",
+              "sides"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "description": "詳細の項目から作る、デッキで数える属性"
+    },
+    "stats": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attribute": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chart": {
+            "type": "string",
+            "enum": [
+              "histogram",
+              "bars"
+            ]
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "histogram の上端。これ以上は「N+」にまとめる"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "swatches": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "attribute",
+          "chart"
+        ],
+        "additionalProperties": false
+      },
+      "description": "統計のグラフ"
+    },
+    "sorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "by": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "attribute": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "description": "asc（省略時）は昇順、desc は降順"
+                },
+                "order": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "text と list の値の並び。labels 適用後の値を書く"
+                }
+              },
+              "required": [
+                "attribute"
+              ],
+              "additionalProperties": false
+            },
+            "description": "比べる属性の順。前の属性が同じなら次を見る"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "description": "デッキ内の並べ替えメニュー。省略すると操作は出ない"
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "デッキが覚える ID。公開した後は変えない"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "legality": {
+            "type": "object",
+            "properties": {
+              "attribute": {
+                "type": "string",
+                "minLength": 1
+              },
+              "values": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "allowed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "attribute",
+              "values"
+            ],
+            "additionalProperties": false
+          },
+          "attributeSubsets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "attribute": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "attribute",
+                "role",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "copyLimit": {
+            "type": "object",
+            "properties": {
+              "groupBy": {
+                "type": "string",
+                "minLength": 1,
+                "description": "同じカードとして数える text の属性"
+              },
+              "default": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "上限の枚数。null は無制限"
+              },
+              "exceptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "when": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "equals"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "includes"
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "matches"
+                            },
+                            "value": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "when",
+                    "limit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "groupBy",
+              "default"
+            ],
+            "additionalProperties": false
+          },
+          "exclusiveSets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "sets": {
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "when": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "equals"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "includes"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "matches"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "when"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "max",
+                "sets"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subDecks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "デッキ区分の役割。メインデッキは main"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "optional": {
+                  "type": "boolean",
+                  "description": "true なら 0 枚でもよい"
+                },
+                "create": {
+                  "type": "boolean",
+                  "description": "true なら、新しいデッキに自動で作る。並びは書いた順。フォーマットのどれかの区分に create か defaultTarget を書くと、どちらも書いていない区分は、size の min があっても作らない"
+                },
+                "defaultTarget": {
+                  "type": "boolean",
+                  "description": "true なら、追加先を選ばないカードの入る区分。フォーマットに 1 つまで"
+                },
+                "accepts": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "operator": {
+                          "type": "string",
+                          "const": "equals"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "attribute",
+                        "operator",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "operator": {
+                          "type": "string",
+                          "const": "includes"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "attribute",
+                        "operator",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "attribute": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "operator": {
+                          "type": "string",
+                          "const": "matches"
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "attribute",
+                        "operator",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ],
+                  "description": "この区分に入れるカードの条件"
+                },
+                "includeRoles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "sizeAdjustments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "when": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "equals"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "includes"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "matches"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 1000
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "operator",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "add": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "when",
+                      "add"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "role",
+                "name",
+                "size"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "copyLimit",
+          "subDecks"
+        ],
+        "additionalProperties": false
+      },
+      "description": "構築フォーマット。先頭が既定になる"
+    },
+    "textIO": {
+      "type": "object",
+      "properties": {
+        "output": {
+          "type": "string",
+          "enum": [
+            "count-times-name",
+            "count-space-name",
+            "name-times-count"
+          ]
+        },
+        "input": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "count-times-name",
+                  "count-space-name",
+                  "name-times-count"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "name"
+              }
+            ]
+          }
+        },
+        "heading": {
+          "type": "object",
+          "properties": {
+            "prefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^\\S+$"
+            },
+            "suffix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^\\S+$"
+            }
+          },
+          "required": [
+            "prefix",
+            "suffix"
+          ],
+          "additionalProperties": false
+        },
+        "sectionAliases": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "stripSetCollector": {
+          "type": "boolean"
+        },
+        "exports": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "書き出しの種類を見分ける ID"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "書き出しのメニューに出す名前"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "書き出すカード名に使う text の属性"
+              },
+              "nameExceptions": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "when": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "equals"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "includes"
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "attribute": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "operator": {
+                              "type": "string",
+                              "const": "matches"
+                            },
+                            "value": {
+                              "type": "string",
+                              "maxLength": 1000
+                            }
+                          },
+                          "required": [
+                            "attribute",
+                            "operator",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "description": "カードの条件"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "条件に合うカードの名前に使う text の属性"
+                    }
+                  },
+                  "required": [
+                    "when",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "条件に合うカードだけ、別の属性を名前に使う。最初に合ったもの"
+              },
+              "lines": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^\\r\\n\\u2028\\u2029]+$"
+                },
+                "description": "値がそろう最初の書き方を使う。最後は {count} と {name} だけを差し込む"
+              },
+              "sections": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "書き出す区分の役割"
+                    },
+                    "heading": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[^\\r\\n\\u2028\\u2029]+$",
+                      "description": "区分の見出し。省略すると見出しを出さない"
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "書き出す区分とその順番"
+              },
+              "otherSections": {
+                "type": "string",
+                "enum": [
+                  "omit",
+                  "include"
+                ],
+                "description": "一覧に無い区分は omit（省略時）で外すか、include で後ろに出す"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "name",
+              "lines",
+              "sections"
+            ],
+            "additionalProperties": false
+          },
+          "description": "追加のテキスト書き出しの種類"
+        }
+      },
+      "required": [
+        "output",
+        "input",
+        "heading"
+      ],
+      "additionalProperties": false,
+      "description": "デッキのテキストの書き出しと読み込み"
+    },
+    "proxyPdf": {
+      "type": "object",
+      "properties": {
+        "widthMm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 189.68
+        },
+        "heightMm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 276.68
+        }
+      },
+      "required": [
+        "widthMm",
+        "heightMm"
+      ],
+      "additionalProperties": false,
+      "description": "印刷用 PDF のカードの大きさ（mm）"
+    },
+    "fills": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "埋め方を見分ける ID"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "画面に出す埋め方の名前"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "description": "カードを入れる区分の役割"
+          },
+          "countBy": {
+            "type": "string",
+            "minLength": 1,
+            "description": "記号を数える text の属性"
+          },
+          "cards": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "入れるカードの名前"
+                },
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "このカードの割合を決める記号"
+                }
+              },
+              "required": [
+                "name",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "description": "埋めるときに使うカードの一覧"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "role",
+          "countBy",
+          "cards"
+        ],
+        "additionalProperties": false
+      },
+      "description": "足りない枚数をカードで埋める方法"
+    }
+  },
+  "required": [
+    "attributes"
+  ],
+  "additionalProperties": false
+}

@@ -257,7 +257,7 @@ function upgradeConfigFormat(config2, current = CONFIG_SCHEMA_VERSION, steps = u
 var CONFIG_SCHEMA_VERSION, isObject, DOLLAR_PROPERTY, mapObject, keepDollarList, upgrades, NewerConfigFormatError;
 var init_configFormat = __esm({
   "src/shared/schemas/configFormat.ts"() {
-    CONFIG_SCHEMA_VERSION = 7;
+    CONFIG_SCHEMA_VERSION = 8;
     isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
     DOLLAR_PROPERTY = "$\0";
     mapObject = (value, map2) => isObject(value) ? { ...value, ...map2(value) } : value;
@@ -287,7 +287,9 @@ var init_configFormat = __esm({
       // 6 で deck-rules.json に sorts を足した。無ければ並べ替えは出ない。
       5: (config2) => config2,
       // 7 で scraping.json に sameCard を足した。無ければ枚数の制限と同じ名前でまとめる。
-      6: (config2) => config2
+      6: (config2) => config2,
+      // 8 の宣言はどれも省略できるので、書き換えは不要。
+      7: (config2) => config2
     };
     NewerConfigFormatError = class extends Error {
       constructor(what, version3) {
@@ -302,7 +304,7 @@ var init_configFormat = __esm({
 var version;
 var init_package = __esm({
   "package.json"() {
-    version = "0.9.0";
+    version = "0.10.2";
   }
 });
 
@@ -12895,31 +12897,12 @@ var init_simplePattern = __esm({
   }
 });
 
-// src/shared/schemas/deckRules.ts
-var lineFormat, headingToken, textIOSchema, PROXY_MARGIN_INCH, PROXY_CONTENT_WIDTH_MM, PROXY_CONTENT_HEIGHT_MM, proxyPdfSchema, patternSchema, attributeSchema, statSchema, sortSchema, limitSchema, conditionSchema, sizeSchema, formatSchema, deckRulesSchema;
-var init_deckRules = __esm({
-  "src/shared/schemas/deckRules.ts"() {
+// src/shared/schemas/pattern.ts
+var patternSchema;
+var init_pattern = __esm({
+  "src/shared/schemas/pattern.ts"() {
     init_zod();
     init_simplePattern();
-    lineFormat = external_exports.enum(["count-times-name", "count-space-name", "name-times-count"]);
-    headingToken = external_exports.string().min(1).max(32).regex(/^\S+$/u);
-    textIOSchema = external_exports.strictObject({
-      output: lineFormat,
-      input: external_exports.array(external_exports.union([lineFormat, external_exports.literal("name")])).min(1),
-      heading: external_exports.strictObject({ prefix: headingToken, suffix: headingToken }),
-      sectionAliases: external_exports.record(
-        external_exports.string().min(1),
-        external_exports.strictObject({ name: external_exports.string().min(1), role: external_exports.string().min(1).optional() })
-      ).optional(),
-      stripSetCollector: external_exports.boolean().optional()
-    }).refine((value) => value.input.includes(value.output), "出力形式は入力形式にも含めてください。");
-    PROXY_MARGIN_INCH = 0.4;
-    PROXY_CONTENT_WIDTH_MM = 210 - 2 * PROXY_MARGIN_INCH * 25.4;
-    PROXY_CONTENT_HEIGHT_MM = 297 - 2 * PROXY_MARGIN_INCH * 25.4;
-    proxyPdfSchema = external_exports.strictObject({
-      widthMm: external_exports.number().min(1).max(PROXY_CONTENT_WIDTH_MM),
-      heightMm: external_exports.number().min(1).max(PROXY_CONTENT_HEIGHT_MM)
-    });
     patternSchema = external_exports.string().max(1e3).refine((value) => {
       try {
         new RegExp(value);
@@ -12931,13 +12914,78 @@ var init_deckRules = __esm({
       isSimplePattern,
       "正規表現が複雑すぎます。繰り返し（* + {n,}）は 1 つまで、選択肢は合わせて 64 通りまでにしてください。"
     );
+  }
+});
+
+// src/shared/schemas/deckRules.ts
+var lineFormat, headingToken, singleLine, conditionSchema, textExportSchema, fillSchema, textIOSchema, PROXY_MARGIN_INCH, PROXY_CONTENT_WIDTH_MM, PROXY_CONTENT_HEIGHT_MM, proxyPdfSchema, attributeSchema, statSchema, sortSchema, limitSchema, sizeSchema, formatSchema, deckRulesSchema;
+var init_deckRules = __esm({
+  "src/shared/schemas/deckRules.ts"() {
+    init_zod();
+    init_pattern();
+    lineFormat = external_exports.enum(["count-times-name", "count-space-name", "name-times-count"]);
+    headingToken = external_exports.string().min(1).max(32).regex(/^\S+$/u);
+    singleLine = external_exports.string().min(1).regex(/^[^\r\n\u2028\u2029]+$/u, "1 行で書いてください。");
+    conditionSchema = external_exports.discriminatedUnion("operator", [
+      external_exports.strictObject({
+        attribute: external_exports.string().min(1),
+        operator: external_exports.literal("equals"),
+        value: external_exports.string()
+      }),
+      external_exports.strictObject({
+        attribute: external_exports.string().min(1),
+        operator: external_exports.literal("includes"),
+        value: external_exports.string().min(1)
+      }),
+      external_exports.strictObject({
+        attribute: external_exports.string().min(1),
+        operator: external_exports.literal("matches"),
+        value: patternSchema
+      })
+    ]);
+    textExportSchema = external_exports.strictObject({
+      id: external_exports.string().min(1),
+      label: external_exports.string().min(1),
+      name: external_exports.string().min(1),
+      // 条件に合うカードだけ別の名前を使う。上から順に、最初に合ったもの。
+      nameExceptions: external_exports.array(external_exports.strictObject({ when: conditionSchema, name: external_exports.string().min(1) })).min(1).optional(),
+      lines: external_exports.array(singleLine).min(1),
+      sections: external_exports.array(external_exports.strictObject({ role: external_exports.string().min(1), heading: singleLine.optional() })).min(1),
+      otherSections: external_exports.enum(["omit", "include"]).optional()
+    });
+    fillSchema = external_exports.strictObject({
+      id: external_exports.string().min(1),
+      label: external_exports.string().min(1),
+      role: external_exports.string().min(1),
+      countBy: external_exports.string().min(1),
+      cards: external_exports.array(external_exports.strictObject({ name: external_exports.string().min(1), symbol: external_exports.string().min(1) })).min(1)
+    });
+    textIOSchema = external_exports.strictObject({
+      output: lineFormat,
+      input: external_exports.array(external_exports.union([lineFormat, external_exports.literal("name")])).min(1),
+      heading: external_exports.strictObject({ prefix: headingToken, suffix: headingToken }),
+      sectionAliases: external_exports.record(
+        external_exports.string().min(1),
+        external_exports.strictObject({ name: external_exports.string().min(1), role: external_exports.string().min(1).optional() })
+      ).optional(),
+      stripSetCollector: external_exports.boolean().optional(),
+      exports: external_exports.array(textExportSchema).min(1).optional()
+    }).refine((value) => value.input.includes(value.output), "出力形式は入力形式にも含めてください。");
+    PROXY_MARGIN_INCH = 0.4;
+    PROXY_CONTENT_WIDTH_MM = 210 - 2 * PROXY_MARGIN_INCH * 25.4;
+    PROXY_CONTENT_HEIGHT_MM = 297 - 2 * PROXY_MARGIN_INCH * 25.4;
+    proxyPdfSchema = external_exports.strictObject({
+      widthMm: external_exports.number().min(1).max(PROXY_CONTENT_WIDTH_MM),
+      heightMm: external_exports.number().min(1).max(PROXY_CONTENT_HEIGHT_MM)
+    });
     attributeSchema = external_exports.discriminatedUnion("type", [
       external_exports.strictObject({
         field: external_exports.string().min(1),
         type: external_exports.literal("text"),
         sides: external_exports.enum(["first", "all"]),
         source: external_exports.literal("detail").optional(),
-        join: external_exports.string().optional()
+        join: external_exports.string().optional(),
+        before: external_exports.string().min(1).optional()
       }),
       external_exports.strictObject({
         field: external_exports.string().min(1),
@@ -12977,23 +13025,6 @@ var init_deckRules = __esm({
       ).min(1, "並べ替えの属性を 1 つ以上指定してください。")
     });
     limitSchema = external_exports.number().int().nonnegative().nullable();
-    conditionSchema = external_exports.discriminatedUnion("operator", [
-      external_exports.strictObject({
-        attribute: external_exports.string().min(1),
-        operator: external_exports.literal("equals"),
-        value: external_exports.string()
-      }),
-      external_exports.strictObject({
-        attribute: external_exports.string().min(1),
-        operator: external_exports.literal("includes"),
-        value: external_exports.string().min(1)
-      }),
-      external_exports.strictObject({
-        attribute: external_exports.string().min(1),
-        operator: external_exports.literal("matches"),
-        value: patternSchema
-      })
-    ]);
     sizeSchema = external_exports.strictObject({
       min: external_exports.number().int().nonnegative().optional(),
       max: external_exports.number().int().nonnegative().optional()
@@ -13059,8 +13090,80 @@ var init_deckRules = __esm({
       sorts: external_exports.array(sortSchema).optional(),
       formats: external_exports.array(formatSchema).optional(),
       textIO: textIOSchema.optional(),
-      proxyPdf: proxyPdfSchema.optional()
+      proxyPdf: proxyPdfSchema.optional(),
+      fills: external_exports.array(fillSchema).min(1).optional()
     }).superRefine((rules, ctx) => {
+      const issue2 = (path2, message) => ctx.addIssue({ code: "custom", path: path2, message });
+      const unique = (values, path2, field) => {
+        const seen = /* @__PURE__ */ new Set();
+        for (const [i, value] of values.entries()) {
+          if (seen.has(value)) issue2([...path2, i, field], "同じ値がすでにあります。");
+          seen.add(value);
+        }
+      };
+      const exports = rules.textIO?.exports ?? [];
+      const fills = rules.fills ?? [];
+      const roles = new Set(
+        rules.formats?.flatMap((format) => format.subDecks.map(({ role }) => role))
+      );
+      const attribute = (name) => Object.hasOwn(rules.attributes, name) ? rules.attributes[name].type : void 0;
+      const checkRole = (role, path2) => {
+        if (rules.formats && !roles.has(role)) issue2(path2, "区分の役割が見つかりません。");
+      };
+      unique(
+        exports.map(({ id }) => id),
+        ["textIO", "exports"],
+        "id"
+      );
+      for (const [i, output2] of exports.entries()) {
+        const path2 = ["textIO", "exports", i];
+        if (attribute(output2.name) !== "text")
+          issue2([...path2, "name"], "text の属性を指定してください。");
+        for (const [j, { when, name }] of (output2.nameExceptions ?? []).entries()) {
+          if (attribute(name) !== "text")
+            issue2([...path2, "nameExceptions", j, "name"], "text の属性を指定してください。");
+          if (!attribute(when.attribute))
+            issue2([...path2, "nameExceptions", j, "when", "attribute"], "条件の属性が見つかりません。");
+        }
+        for (const [j, line] of output2.lines.entries()) {
+          const fields = [...line.matchAll(/\{([^{}]*)\}/gu)].map((match) => match[1]);
+          for (const field of fields) {
+            if (field === "count" || field === "name") continue;
+            const type = attribute(field);
+            if (type !== "text" && type !== "number")
+              issue2(
+                [...path2, "lines", j],
+                `「{${field}}」には text か number の属性を指定してください。`
+              );
+          }
+          if (j === output2.lines.length - 1 && (!fields.includes("count") || !fields.includes("name") || fields.some((field) => field !== "count" && field !== "name")))
+            issue2([...path2, "lines", j], "最後の行には {count} と {name} だけを差し込んでください。");
+        }
+        const { sections } = output2;
+        unique(
+          sections.map(({ role }) => role),
+          [...path2, "sections"],
+          "role"
+        );
+        for (const [j, { role }] of sections.entries())
+          checkRole(role, [...path2, "sections", j, "role"]);
+      }
+      unique(
+        fills.map(({ id }) => id),
+        ["fills"],
+        "id"
+      );
+      for (const [i, fill] of fills.entries()) {
+        if (attribute(fill.countBy) !== "text")
+          issue2(["fills", i, "countBy"], "text の属性を指定してください。");
+        checkRole(fill.role, ["fills", i, "role"]);
+        for (const field of ["name", "symbol"])
+          unique(
+            fill.cards.map((card) => card[field]),
+            ["fills", i, "cards"],
+            field
+          );
+      }
       const ids = /* @__PURE__ */ new Set();
       rules.stats.forEach((stat, index) => {
         const attr = Object.hasOwn(rules.attributes, stat.attribute) ? rules.attributes[stat.attribute] : void 0;
@@ -13080,28 +13183,28 @@ var init_deckRules = __esm({
       });
       const sortIds = /* @__PURE__ */ new Set();
       rules.sorts?.forEach((sort, index) => {
-        const issue2 = (message, path2) => ctx.addIssue({ code: "custom", path: ["sorts", index, ...path2], message });
-        if (sortIds.has(sort.id)) issue2("並べ替え ID が重複しています。", ["id"]);
+        const issue3 = (message, path2) => ctx.addIssue({ code: "custom", path: ["sorts", index, ...path2], message });
+        if (sortIds.has(sort.id)) issue3("並べ替え ID が重複しています。", ["id"]);
         sortIds.add(sort.id);
-        sort.by.forEach(({ attribute, order }, i) => {
-          if (!Object.hasOwn(rules.attributes, attribute))
-            issue2("並べ替えの属性が存在しません。", ["by", i, "attribute"]);
-          if (order && rules.attributes[attribute]?.type === "number")
-            issue2("数値の属性には order を指定できません。", ["by", i, "order"]);
+        sort.by.forEach(({ attribute: attribute2, order }, i) => {
+          if (!Object.hasOwn(rules.attributes, attribute2))
+            issue3("並べ替えの属性が存在しません。", ["by", i, "attribute"]);
+          if (order && rules.attributes[attribute2]?.type === "number")
+            issue3("数値の属性には order を指定できません。", ["by", i, "order"]);
           if (order && new Set(order).size !== order.length)
-            issue2("order の値が重複しています。", ["by", i, "order"]);
+            issue3("order の値が重複しています。", ["by", i, "order"]);
         });
       });
       const formatIds = /* @__PURE__ */ new Set();
       rules.formats?.forEach((format, index) => {
-        const issue2 = (message, path2 = []) => ctx.addIssue({ code: "custom", path: ["formats", index, ...path2], message });
-        if (formatIds.has(format.id)) issue2("構築フォーマット ID が重複しています。");
+        const issue3 = (message, path2 = []) => ctx.addIssue({ code: "custom", path: ["formats", index, ...path2], message });
+        if (formatIds.has(format.id)) issue3("構築フォーマット ID が重複しています。");
         formatIds.add(format.id);
         if (!Object.hasOwn(rules.attributes, format.copyLimit.groupBy) || rules.attributes[format.copyLimit.groupBy]?.type !== "text")
-          issue2("枚数をまとめる属性は text で宣言してください。", ["copyLimit", "groupBy"]);
+          issue3("枚数をまとめる属性は text で宣言してください。", ["copyLimit", "groupBy"]);
         format.copyLimit.exceptions?.forEach((exception, exceptionIndex) => {
           if (!Object.hasOwn(rules.attributes, exception.when.attribute))
-            issue2("例外の属性が存在しません。", [
+            issue3("例外の属性が存在しません。", [
               "copyLimit",
               "exceptions",
               exceptionIndex,
@@ -13110,17 +13213,17 @@ var init_deckRules = __esm({
             ]);
         });
         if (format.legality && (!Object.hasOwn(rules.attributes, format.legality.attribute) || rules.attributes[format.legality.attribute]?.type !== "text"))
-          issue2("使用可否の属性は text で宣言してください。", ["legality", "attribute"]);
+          issue3("使用可否の属性は text で宣言してください。", ["legality", "attribute"]);
         for (const [i, subset] of (format.attributeSubsets ?? []).entries()) {
           if (!Object.hasOwn(rules.attributes, subset.attribute) || rules.attributes[subset.attribute]?.type !== "list")
-            issue2("包含関係の属性は list で宣言してください。", ["attributeSubsets", i, "attribute"]);
+            issue3("包含関係の属性は list で宣言してください。", ["attributeSubsets", i, "attribute"]);
           if (!format.subDecks.some((sd) => sd.role === subset.role))
-            issue2("包含元の役割が存在しません。", ["attributeSubsets", i, "role"]);
+            issue3("包含元の役割が存在しません。", ["attributeSubsets", i, "role"]);
         }
         for (const [i, group] of (format.exclusiveSets ?? []).entries())
           for (const [j, set2] of group.sets.entries())
             if (!Object.hasOwn(rules.attributes, set2.when.attribute))
-              issue2("組の条件の属性が存在しません。", [
+              issue3("組の条件の属性が存在しません。", [
                 "exclusiveSets",
                 i,
                 "sets",
@@ -13128,20 +13231,20 @@ var init_deckRules = __esm({
                 "when",
                 "attribute"
               ]);
-        const roles = format.subDecks.map((subDeck) => subDeck.role);
-        if (new Set(roles).size !== roles.length) issue2("役割が重複しています。");
+        const roles2 = format.subDecks.map((subDeck) => subDeck.role);
+        if (new Set(roles2).size !== roles2.length) issue3("役割が重複しています。");
         const targets = format.subDecks.flatMap((sd, i) => sd.defaultTarget ? [i] : []);
         if (targets.length > 1)
-          issue2("追加先の初期値（defaultTarget）は 1 つにしてください。", [
+          issue3("追加先の初期値（defaultTarget）は 1 つにしてください。", [
             "subDecks",
             targets[1],
             "defaultTarget"
           ]);
         if (format.subDecks.some((sd) => sd.defaultTarget && sd.create === false))
-          issue2("追加先の初期値の区分は自動で作るので、create を false にできません。", ["subDecks"]);
+          issue3("追加先の初期値の区分は自動で作るので、create を false にできません。", ["subDecks"]);
         for (const [subDeckIndex, subDeck] of format.subDecks.entries()) {
           if (subDeck.accepts && !Object.hasOwn(rules.attributes, subDeck.accepts.attribute))
-            issue2("受け入れるカードの属性が存在しません。", [
+            issue3("受け入れるカードの属性が存在しません。", [
               "subDecks",
               subDeckIndex,
               "accepts",
@@ -13149,7 +13252,7 @@ var init_deckRules = __esm({
             ]);
           for (const [i, adjustment] of (subDeck.sizeAdjustments ?? []).entries())
             if (!Object.hasOwn(rules.attributes, adjustment.when.attribute))
-              issue2("枚数を変える条件の属性が存在しません。", [
+              issue3("枚数を変える条件の属性が存在しません。", [
                 "subDecks",
                 subDeckIndex,
                 "sizeAdjustments",
@@ -13158,8 +13261,8 @@ var init_deckRules = __esm({
                 "attribute"
               ]);
           const included = subDeck.includeRoles ?? [];
-          if (new Set(included).size !== included.length || included.some((role) => role === subDeck.role || !roles.includes(role)))
-            issue2("加算する役割が不正です。", ["subDecks", subDeckIndex, "includeRoles"]);
+          if (new Set(included).size !== included.length || included.some((role) => role === subDeck.role || !roles2.includes(role)))
+            issue3("加算する役割が不正です。", ["subDecks", subDeckIndex, "includeRoles"]);
         }
       });
     });
@@ -13299,12 +13402,13 @@ function createSearchFormConfigSchema(source) {
 function validateSiteConfig(data) {
   return siteConfigSchema.safeParse(data);
 }
-var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, htmlListFieldSchema, htmlPlainFieldSchema, htmlDetailFieldSchema, detailConfigV3Schema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiFieldSchema, jsonListFieldSchema, jsonDetailFieldSchema, apiSourceConfigBaseSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigV3Schema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigV3Schema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
+var cssSelectorSchema, baseFieldExtractionSchema, fieldExtractionConfigSchema, paramConfigSchema, paginationConfigSchema, searchConfigSchema, postProcessConfigSchema, idFromUrlSchema, htmlListFieldSchema, htmlPlainFieldSchema, htmlDetailFieldSchema, detailConfigV3Schema, detailConfigSchema, queryModeSchema, queryFieldConfigSchema, apiFieldSchema, jsonListFieldSchema, jsonDetailFieldSchema, apiSourceConfigBaseSchema, pricesSchema, apiSourceConfigSchema, valueLabelsSchema, variantPresentationSchema, jsonVariantsSchema, htmlVariantsSchema, optionLabelPartSchema, optionSourceSchema, nameLookupConfigSchema, sourceConfigBaseSchema, htmlSourceConfigSchema, jsonSourceConfigSchema, scrapingConfigV3Schema, scrapingConfigSchema, validationRuleSchema, fieldTypeSchema, fieldOptionSchema, validationPresetSchema, formFieldConfigSchema, visibleWhenSchema, formNodeConfigSchema, searchFormConfigSchema, siteMetadataSchema, cardEditorConfigV3Schema, cardEditorConfigSchema, siteConfigSchema, siteRegistrySchema;
 var init_config = __esm({
   "src/shared/schemas/config.ts"() {
     init_zod();
     init_deckRules();
     init_configFormat();
+    init_pattern();
     cssSelectorSchema = external_exports.string().max(1024).refine((value) => (value.match(/\(/g)?.length ?? 0) <= 32, "CSS セレクタの括弧が多すぎます。");
     baseFieldExtractionSchema = external_exports.strictObject({
       selector: cssSelectorSchema.optional(),
@@ -13587,8 +13691,33 @@ var init_config = __esm({
           });
       }
     });
+    pricesSchema = external_exports.strictObject({
+      source: external_exports.string().min(1).refine((value) => !!value.trim(), "価格の出所を書いてください。"),
+      path: external_exports.string().min(1),
+      listKey: external_exports.string().min(1),
+      keys: external_exports.record(external_exports.string().min(1), external_exports.string().min(1)).refine((keys) => Object.keys(keys).length > 0, "カードを見分ける項目を書いてください。"),
+      batchSize: external_exports.number().int().min(1).max(100),
+      listPath: external_exports.string().min(1),
+      note: external_exports.string().optional(),
+      currencies: external_exports.array(
+        external_exports.strictObject({
+          id: external_exports.string().min(1),
+          label: external_exports.string().min(1),
+          prefix: external_exports.string().optional(),
+          path: external_exports.string().min(1)
+        })
+      ).min(1).superRefine((currencies, ctx) => {
+        const ids = /* @__PURE__ */ new Set();
+        for (const [i, { id }] of currencies.entries()) {
+          if (ids.has(id))
+            ctx.addIssue({ code: "custom", path: [i, "id"], message: "同じ ID がすでにあります。" });
+          ids.add(id);
+        }
+      })
+    });
     apiSourceConfigSchema = apiSourceConfigBaseSchema.safeExtend({
-      detailFields: external_exports.record(external_exports.string(), jsonDetailFieldSchema)
+      detailFields: external_exports.record(external_exports.string(), jsonDetailFieldSchema),
+      prices: pricesSchema.optional()
     });
     valueLabelsSchema = external_exports.record(external_exports.string(), external_exports.string().min(1)).optional();
     variantPresentationSchema = external_exports.strictObject({
@@ -13659,7 +13788,8 @@ var init_config = __esm({
         external_exports.union([external_exports.string(), external_exports.boolean(), external_exports.number(), external_exports.array(external_exports.string())])
       ),
       faceSeparator: external_exports.string().min(1).optional(),
-      matchBy: external_exports.enum(["result", "detail"]).optional()
+      matchBy: external_exports.enum(["result", "detail"]).optional(),
+      avoid: external_exports.strictObject({ field: external_exports.string().min(1), matches: patternSchema }).optional()
     }).refine(
       (config2) => Object.values(config2.params).some(
         (value) => typeof value === "string" && value.includes("{name}")
@@ -13733,16 +13863,23 @@ var init_config = __esm({
             message: `検索結果の項目「${field}」が存在しません。`
           });
       }
-      for (const [index, field] of (config2.sameCard ?? []).entries()) {
+      const checkField = (field, path2) => {
         const generated = config2.sourceType === "json" && field === "cardId";
-        if (rejectList(field, ["sameCard", index])) continue;
+        if (rejectList(field, path2)) return;
         if (!generated && !Object.hasOwn(fields, field) && !Object.hasOwn(details, field))
           ctx.addIssue({
             code: "custom",
-            path: ["sameCard", index],
+            path: path2,
             message: `検索結果と詳細のどちらにも、項目「${field}」が存在しません。`
           });
-      }
+      };
+      for (const [index, field] of (config2.sameCard ?? []).entries())
+        checkField(field, ["sameCard", index]);
+      if (config2.nameLookup?.avoid)
+        checkField(config2.nameLookup.avoid.field, ["nameLookup", "avoid", "field"]);
+      if (config2.sourceType === "json")
+        for (const [key, field] of Object.entries(config2.api.prices?.keys ?? {}))
+          checkField(field, ["api", "prices", "keys", key]);
       const variants = config2.variants;
       if (variants) {
         const variantFields = config2.sourceType === "json" ? { ...fields, ...config2.variants?.fields } : fields;
@@ -14266,6 +14403,27 @@ function format6Fields(raw) {
 function format7Fields(raw) {
   return Object.hasOwn(record2(raw.scraping) ?? {}, "sameCard") ? [["scraping", "sameCard"]] : [];
 }
+function format8Fields(raw) {
+  const deckRules = record2(raw.deckRules);
+  const scraping = record2(raw.scraping);
+  const before = Object.entries(record2(deckRules?.attributes) ?? {}).flatMap(([name, value]) => {
+    const attribute = record2(value);
+    return attribute?.type === "text" && Object.hasOwn(attribute, "before") ? [["deckRules", "attributes", name, "before"]] : [];
+  });
+  const declared = [
+    ["deckRules", "textIO", "exports"],
+    ["deckRules", "fills"],
+    ["scraping", "api", "prices"],
+    ["scraping", "nameLookup", "avoid"]
+  ].filter((path2) => {
+    const parent = path2[0] === "deckRules" ? deckRules : scraping;
+    return Object.hasOwn(
+      (path2.length === 3 ? record2(parent?.[path2[1]]) : parent) ?? {},
+      path2.at(-1)
+    );
+  });
+  return [...before, ...declared];
+}
 function specificIssues(issue2) {
   if (issue2.code !== "invalid_union") return [issue2];
   const matching = issue2.errors.filter(
@@ -14282,6 +14440,7 @@ function checkSiteConfig(raw, maxIssues = MAX_ISSUES) {
   const config2 = upgradeConfigFormat(raw);
   const version3 = Number(record2(raw.metadata)?.configSchemaVersion);
   for (const [needed, find] of [
+    [8, format8Fields],
     [7, format7Fields],
     [6, format6Fields],
     [5, format5Fields],
@@ -14332,15 +14491,20 @@ ${lines.join("\n")}`,
   const base = new URL(source.baseUrl);
   const searchPath = source.sourceType === "json" ? source.api.searchPath : source.search.url;
   const location = source.sourceType === "json" ? "api.searchPath" : "search.url";
-  const fail = (message) => {
-    throw new ConfigCheckError(`scraping.json の ${location}: ${message}`, [
-      { file: "scraping.json", path: location.split("."), message }
-    ]);
+  const checkEndpoint = (path2, location2, label) => {
+    const fail = (message) => {
+      throw new ConfigCheckError(`scraping.json の ${location2}: ${message}`, [
+        { file: "scraping.json", path: location2.split("."), message }
+      ]);
+    };
+    if (!URL.canParse(path2, base)) fail(`${label}の URL を確認してください。`);
+    const endpoint = new URL(path2, base);
+    if (endpoint.origin !== base.origin || endpoint.username || endpoint.password)
+      fail(`${label}が取得元の通信先と異なります。`);
   };
-  if (!URL.canParse(searchPath, base)) fail("検索先の URL を確認してください。");
-  const endpoint = new URL(searchPath, base);
-  if (endpoint.origin !== base.origin || endpoint.username || endpoint.password)
-    fail("検索先が取得元の通信先と異なります。");
+  checkEndpoint(searchPath, location, "検索先");
+  if (source.sourceType === "json" && source.api.prices)
+    checkEndpoint(source.api.prices.path, "api.prices.path", "価格の取得先");
   return result.data;
 }
 var MAX_ISSUES;
